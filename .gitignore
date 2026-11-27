@@ -1,0 +1,18 @@
+# Repo PÚBLICO: nada de datos, secretos ni pesos.
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.env
+data/
+webcam/
+checkpoints/
+wandb/
+*.pt
+*.pth
+*.onnx
+*.npz
+*.npy
+*.parquet
+*-sa.json
+*credentials*.json
+service-account*.json

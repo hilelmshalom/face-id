@@ -1,0 +1,50 @@
+# face-id
+
+Verificación facial construida de forma incremental: un notebook a la vez, cada pieza entendida antes de seguir.
+Las reglas de trabajo (incluida la pausa didáctica) están en [AGENTS.md](AGENTS.md).
+
+## Setup
+
+Requiere [uv](https://docs.astral.sh/uv/) y una GPU NVIDIA con driver ≥ 560 (torch se instala con CUDA 12.6).
+
+```bash
+git clone <url-del-repo> face-id && cd face-id
+uv sync                                   # crea .venv con Python 3.12 desde uv.lock
+cp .env.example .env                      # completar FACEID_DATA y credenciales
+uv run python scripts/check_env.py        # GPU, datos y wandb
+uv run nbstripout --install               # limpia outputs de notebooks al commitear
+uv run python -m ipykernel install --user --name face-id   # kernel para Jupyter/VS Code
+```
+
+En el lab, antes de `uv sync`: `export UV_CACHE_DIR=/scratch/hsalomon/cache/uv` y clonar en `/scratch/hsalomon/face-id`.
+
+## Datos
+
+| Qué | Dónde |
+|---|---|
+| Fuente única (datasets públicos) | `gs://face-id-public-dataset` (privado, proyecto `watch-wizard-hms`, NAM4) |
+| Lab | `/scratch/hsalomon/face-id-data` ← `gcloud storage rsync` desde el bucket |
+| Laptop | disco Kingston `/mnt/<letra>/face-id-data`: solo subsets empaquetados |
+| Webcam propia | solo laptop, nunca sale de ahí (ni git, ni bucket, ni wandb) |
+
+La ruta activa se toma de `FACEID_DATA` en `.env`.
+
+| Dataset | Rol |
+|---|---|
+| CASIA-WebFace | train (real) |
+| DigiFace-1M | train (sintético / mixto) |
+| Split por identidad de train | validación: checkpoint y umbral |
+| LFW (6000 pares, 10 folds) | test, nunca para elegir nada |
+| Webcam propia | test de dominio + demo |
+
+## Roadmap
+
+| # | Notebook | Pregunta central |
+|---|---|---|
+| 01 | `01_eda_datasets` | ¿Qué hay en cada dataset y por qué cada uno es train, validación o test? |
+| 02 | `02_deteccion_alineacion` | ¿Cómo paso de una foto cualquiera a un crop 112×112 alineado? |
+| 03 | `03_baseline_preentrenado` | ¿Cuánto rinde un modelo preentrenado con mi pipeline? |
+| 04 | `04_entrenamiento` | ¿Puedo entrenar mi propio modelo y acercarme a ese techo? |
+| 05 | `05_evaluacion_robustez` | ¿Qué tan robusto es ante baja resolución, oclusión y mi webcam? |
+
+Tracking: wandb `watch-wizards/face-id`.

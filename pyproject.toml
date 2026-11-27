@@ -1,0 +1,32 @@
+[project]
+name = "faceid"
+version = "0.1.0"
+description = "Verificación facial, desarrollo incremental y didáctico"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy",
+    "pandas",
+    "matplotlib",
+    "pillow",
+    "opencv-python-headless",
+    "wandb",
+    "torch",
+    "torchvision",
+]
+
+[dependency-groups]
+dev = ["jupyterlab", "ipykernel", "nbstripout", "ruff"]
+
+[build-system]
+requires = ["uv_build>=0.9,<0.13"]
+build-backend = "uv_build"
+
+# torch con CUDA 12.6: sirve para la 3060 (WSL) y la 4090 (lab)
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu126" }
+torchvision = { index = "pytorch-cu126" }

@@ -1,0 +1,47 @@
+"""Gráficos agnósticos al dataset: reciben datos ya cargados, no saben de carpetas ni parquet."""
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from matplotlib.ticker import MaxNLocator
+
+
+def plot_samples_per_identity(counts: dict[str, pd.Series], title: str = "", clip: int = 20,
+                              bins=None, ax=None):
+    """Histograma de identidades según cuántas imágenes tienen.
+
+    counts: {nombre: Serie identidad -> nº de imágenes}. Varias series se superponen semitransparentes.
+    Valores >= clip caen en el último bin ("clip+"). bins por defecto: un bin por entero 1..clip.
+    """
+    if ax is None:
+        _, ax = plt.subplots(figsize=(10, 3))
+    if bins is None:
+        bins = np.arange(0.5, clip + 1.5)
+    single = len(counts) == 1
+    colors = ["C0"] if single else plt.cm.viridis(np.linspace(0, 0.9, len(counts)))
+    for color, (name, c) in zip(colors, counts.items()):
+        x = c.clip(upper=clip)
+        if single:
+            ax.hist(x, bins=bins, color=color, label=name)
+        else:  # relleno casi transparente + contorno: las zonas donde coinciden se ven más oscuras
+            ax.hist(x, bins=bins, color=color, alpha=0.08, histtype="stepfilled")
+            ax.hist(x, bins=bins, color=color, alpha=0.9, histtype="step", label=name)
+    ax.set_yscale("log")
+    ax.xaxis.set_major_locator(MaxNLocator(integer=True))  # ticks en enteros: son conteos
+    ax.set(xlabel=f"imágenes por identidad (último bin = {clip}+)", ylabel="nº de identidades (log)",
+           title=title)
+    if len(counts) > 1:
+        ax.legend(fontsize=7, ncol=min(len(counts), 5))
+    return ax
+
+
+def plot_face_grid(images: list, titles: list[str], h: int, w: int, suptitle: str = ""):
+    """Grilla h×w de imágenes (PIL o arrays) con un título corto cada una."""
+    assert len(images) == len(titles) == h * w, f"se esperaban {h * w} imágenes y títulos"
+    fig, axes = plt.subplots(h, w, figsize=(1.5 * w, 1.7 * h), squeeze=False)
+    for ax, im, t in zip(axes.flat, images, titles):
+        ax.imshow(im)
+        ax.set_title(t, fontsize=7)
+        ax.axis("off")
+    fig.suptitle(suptitle)
+    return fig

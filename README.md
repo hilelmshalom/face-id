@@ -24,7 +24,7 @@ En el lab, antes de `uv sync`: `export UV_CACHE_DIR=/scratch/hsalomon/cache/uv` 
 |---|---|
 | Fuente única (datasets públicos) | `gs://face-id-public-dataset` (privado, proyecto `watch-wizard-hms`, NAM4) |
 | Lab | `/scratch/hsalomon/face-id-data` ← `gcloud storage rsync` desde el bucket |
-| Laptop | disco Kingston `/mnt/<letra>/face-id-data`: solo subsets empaquetados |
+| Laptop | disco Kingston `/mnt/d/dataset-faceid`: solo subsets empaquetados |
 | Webcam propia | solo laptop, nunca sale de ahí (ni git, ni bucket, ni wandb) |
 
 La ruta activa se toma de `FACEID_DATA` en `.env`.

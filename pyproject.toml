@@ -12,6 +12,7 @@ dependencies = [
     "wandb",
     "torch",
     "torchvision",
+    "python-dotenv>=1.2.4",
 ]
 
 [dependency-groups]

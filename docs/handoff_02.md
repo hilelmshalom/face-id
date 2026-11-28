@@ -28,5 +28,10 @@ Objetivo del notebook 02 (leé su checklist en notebooks/02_deteccion_alineacion
 - medir la calidad de alineación de CASIA (NME contra la plantilla y yaw aproximado; umbral tentativo NME > 0,1 [E]);
 - dejar UNA función de preprocesado en src/faceid/ que se use igual en train, test y demo.
 
+El yaw no es solo diagnóstico: el notebook 05 lo usa para separar pares fáciles (frontales) y difíciles (perfil) al comparar losses, y para correlacionarlo con la norma del embedding (ver docs/diseno_experimentos.md y la hipótesis H4 en docs/preguntas_e_hipotesis.md). Por eso:
+- el cálculo de yaw va como función en src/faceid/, no suelto en una celda, para aplicarlo igual a validación, LFW y otros sets;
+- se guarda por imagen, identificable (en CASIA, (label, k) como en splits/casia_val_pairs.csv), al menos para las imágenes de validación;
+- si se fijan cortes de yaw para fácil/difícil, se eligen con CASIA/validación, nunca mirando resultados en LFW.
+
 Empezá proponiéndome el paso 1 (qué y por qué) y esperá mi OK.
 ```

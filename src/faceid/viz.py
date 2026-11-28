@@ -35,12 +35,27 @@ def plot_samples_per_identity(counts: dict[str, pd.Series], title: str = "", cli
     return ax
 
 
-def plot_face_grid(images: list, titles: list[str], h: int, w: int, suptitle: str = ""):
-    """Grilla h×w de imágenes (PIL o arrays) con un título corto cada una."""
+LANDMARK_COLORS = ["red", "red", "lime", "cyan", "cyan"]  # ojos, nariz, boca
+
+
+def plot_landmarks(ax, landmarks, size: int = 18):
+    """Dibuja 5 landmarks (array 5×2, en píxeles de la imagen) sobre un eje."""
+    pts = np.asarray(landmarks)
+    ax.scatter(pts[:, 0], pts[:, 1], c=LANDMARK_COLORS, s=size, marker="+", linewidths=1.2)
+
+
+def plot_face_grid(images: list, titles: list[str], h: int, w: int, suptitle: str = "",
+                   landmarks=None):
+    """Grilla h×w de imágenes (PIL o arrays) con un título corto cada una.
+
+    landmarks: array 5×2 opcional, se dibuja igual sobre todas (p. ej. una plantilla).
+    """
     assert len(images) == len(titles) == h * w, f"se esperaban {h * w} imágenes y títulos"
     fig, axes = plt.subplots(h, w, figsize=(1.5 * w, 1.7 * h), squeeze=False)
     for ax, im, t in zip(axes.flat, images, titles):
         ax.imshow(im)
+        if landmarks is not None:
+            plot_landmarks(ax, landmarks)
         ax.set_title(t, fontsize=7)
         ax.axis("off")
     fig.suptitle(suptitle)

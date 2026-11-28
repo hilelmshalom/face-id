@@ -29,6 +29,8 @@ En el lab, antes de `uv sync`: `export UV_CACHE_DIR=/scratch/hsalomon/cache/uv` 
 
 La ruta activa se toma de `FACEID_DATA` en `.env`.
 
+CASIA se copia al bucket una sola vez, desde el lab, con `scripts/mirror_casia.py` (`download`, `upload`, `check`; revisión fija en `src/faceid/datasets.py`).
+
 | Dataset | Rol |
 |---|---|
 | CASIA-WebFace | train (real) |

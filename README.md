@@ -34,10 +34,11 @@ CASIA se copia al bucket una sola vez, desde el lab, con `scripts/mirror_casia.p
 | Dataset | Rol |
 |---|---|
 | CASIA-WebFace | train (real) |
-| DigiFace-1M | train (sintético / mixto) |
 | Split por identidad de train | validación: checkpoint y umbral |
 | LFW (6000 pares, 10 folds) | test, nunca para elegir nada |
 | Webcam propia | test de dominio + demo |
+
+Fuera del plan: **DigiFace-1M** (sintético). Rinde menos que datos reales en test real; su ventaja es la licencia y el consentimiento (sin personas reales), relevante para un producto, no para este TPF. Posible extensión.
 
 ## Roadmap
 

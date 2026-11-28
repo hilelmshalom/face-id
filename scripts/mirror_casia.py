@@ -8,35 +8,27 @@ Todo es idempotente: si se corta (p. ej. el reset de las 07:30), se vuelve a cor
 """
 
 import argparse
-import hashlib
 import json
 import os
 import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
-from huggingface_hub import HfApi, snapshot_download
+from huggingface_hub import snapshot_download
 
-from faceid.datasets import CASIA_GCS_PREFIX, CASIA_REPO, CASIA_REV
+from faceid.datasets import (
+    CASIA_GCS_PREFIX,
+    CASIA_REPO,
+    CASIA_REV,
+    casia_bucket_missing,
+    casia_expected_sha256,
+    sha256,
+)
 
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 if "GOOGLE_APPLICATION_CREDENTIALS" in os.environ:  # dotenv no expande "~"
     os.environ["GOOGLE_APPLICATION_CREDENTIALS"] = os.path.expanduser(os.environ["GOOGLE_APPLICATION_CREDENTIALS"])
 LOCAL = Path(os.environ["FACEID_DATA"]) / "raw" / "casia_hf"
-
-
-def expected() -> dict[str, str]:
-    """sha256 que HF publica para cada parquet de la revisión fija."""
-    info = HfApi().dataset_info(CASIA_REPO, revision=CASIA_REV, files_metadata=True)
-    return {s.rfilename: s.lfs.sha256 for s in info.siblings if s.rfilename.endswith(".parquet")}
-
-
-def sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        while chunk := f.read(2**24):
-            h.update(chunk)
-    return h.hexdigest()
 
 
 def bucket():
@@ -77,9 +69,7 @@ def upload(exp):
 
 
 def check(exp):
-    b = bucket()
-    missing = [n for n, h in sorted(exp.items())
-               if not (blob := b.get_blob(f"{CASIA_GCS_PREFIX}/{n}")) or (blob.metadata or {}).get("sha256") != h]
+    missing = casia_bucket_missing(bucket(), exp)
     if missing:
         sys.exit(f"faltan o no coinciden en el bucket: {missing}")
     print(f"OK: {len(exp)} parquet en {os.environ['GCS_BUCKET']}/{CASIA_GCS_PREFIX}")
@@ -89,4 +79,4 @@ if __name__ == "__main__":
     cmd = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     cmd.add_argument("step", choices=["download", "upload", "check"])
     step = cmd.parse_args().step
-    {"download": download, "upload": upload, "check": check}[step](expected())
+    {"download": download, "upload": upload, "check": check}[step](casia_expected_sha256())

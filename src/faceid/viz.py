@@ -3,6 +3,7 @@
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.patches import Rectangle
 from matplotlib.ticker import MaxNLocator
 
 
@@ -45,17 +46,26 @@ def plot_landmarks(ax, landmarks, size: int = 18):
 
 
 def plot_face_grid(images: list, titles: list[str], h: int, w: int, suptitle: str = "",
-                   landmarks=None):
+                   landmarks=None, detections=None):
     """Grilla h×w de imágenes (PIL o arrays) con un título corto cada una.
 
     landmarks: array 5×2 opcional, se dibuja igual sobre todas (p. ej. una plantilla).
+    detections: una entrada por imagen, en el mismo orden. Cada entrada es la matriz
+        de caras devuelta por YuNet (una fila por cara), o None si no detectó caras.
     """
     assert len(images) == len(titles) == h * w, f"se esperaban {h * w} imágenes y títulos"
+    if detections is not None and len(detections) != len(images):
+        raise ValueError("Se espera una entrada de detecciones por imagen")
     fig, axes = plt.subplots(h, w, figsize=(1.5 * w, 1.7 * h), squeeze=False)
-    for ax, im, t in zip(axes.flat, images, titles):
+    for i, (ax, im, t) in enumerate(zip(axes.flat, images, titles)):
         ax.imshow(im)
         if landmarks is not None:
             plot_landmarks(ax, landmarks)
+        if detections is not None and detections[i] is not None:
+            for face in detections[i]:
+                x, y, width, height = face[:4]
+                ax.add_patch(Rectangle((x, y), width, height, fill=False, edgecolor="gold"))
+                plot_landmarks(ax, face[4:14].reshape(5, 2))
         ax.set_title(t, fontsize=7)
         ax.axis("off")
     fig.suptitle(suptitle)

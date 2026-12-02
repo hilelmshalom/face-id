@@ -5,13 +5,14 @@
 """Vista local de YuNet. Desde PowerShell: uv run --script scripts/webcam_yunet.py"""
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
 import cv2
 
-
-MODEL = Path(__file__).resolve().parents[2] / "data/models/face_detection_yunet_2023mar.onnx"
+MODEL_URL = "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx"
+MODEL = Path(os.environ.get("FACEID_DATA", ".")) / "models/face_detection_yunet_2023mar.onnx"
 WINDOW = "YuNet - ojos en vivo (Esc para salir)"
 
 
@@ -34,7 +35,7 @@ def main():
     parser.add_argument("--modelo", type=Path, default=MODEL, help="Ruta al ONNX de YuNet")
     args = parser.parse_args()
     if not args.modelo.is_file():
-        parser.exit(1, f"No se encontró el modelo: {args.modelo}\n")
+        parser.exit(1, f"No se encontró el modelo: {args.modelo}\nBajalo de {MODEL_URL} y usá --modelo o definí FACEID_DATA.\n")
 
     detector = cv2.FaceDetectorYN.create(str(args.modelo), "", (112, 112))
     backend = cv2.CAP_DSHOW if sys.platform == "win32" else cv2.CAP_ANY

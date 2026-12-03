@@ -36,8 +36,14 @@ class SCRFD:
     strides = (8, 16, 32)
     anchors_per_cell = 2
 
-    def __init__(self, model_path, nms_threshold=0.4):
-        self.session = ort.InferenceSession(str(model_path), providers=["CPUExecutionProvider"])
+    def __init__(self, model_path, nms_threshold=0.4, providers=("CPUExecutionProvider",)):
+        """providers: en orden de preferencia, p. ej. ("CUDAExecutionProvider", "CPUExecutionProvider")."""
+        if "CUDAExecutionProvider" in providers and hasattr(ort, "preload_dlls"):
+            ort.preload_dlls()  # carga las libs CUDA instaladas con pip (onnxruntime-gpu[cuda,cudnn])
+        self.session = ort.InferenceSession(str(model_path), providers=list(providers))
+        self.provider = self.session.get_providers()[0]
+        if self.provider != providers[0]:  # onnxruntime cae a CPU en silencio si no puede cargar CUDA
+            raise RuntimeError(f"se pidió {providers[0]} pero la sesión usa {self.provider}")
         self.input_name = self.session.get_inputs()[0].name
         self.nms_threshold = nms_threshold
         self._centers = {}

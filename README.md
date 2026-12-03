@@ -42,6 +42,31 @@ CASIA se copia al bucket una sola vez, desde el lab, con `scripts/mirror_casia.p
 
 Fuera del plan: **DigiFace-1M** (sintético). Rinde menos que datos reales en test real; su ventaja es la licencia y el consentimiento (sin personas reales), relevante para un producto, no para este TPF. Posible extensión.
 
+## Cachés derivados (notebook 02)
+
+`scripts/build_derived.py` deja en `$FACEID_DATA/derived/` los crops alineados de LFW (`lfw_112.npy`, `lfw_meta.parquet`) y las medidas de alineación de CASIA validación (`casia_val_landmarks.parquet`). Guarda por tandas: si se corta, el mismo comando sigue donde quedó.
+
+Requisitos en `$FACEID_DATA`: `raw/lfw/`, `models/buffalo_l/det_10g.onnx`, y para CASIA `derived/casia_val.parquet` (`uv run python scripts/extract_casia_val.py`, que necesita los 20 shards en `raw/casia_hf/data/`). `models/face_detection_yunet_2023mar.onnx` es opcional (solo llena una columna de comparación).
+
+| Dónde | Comando |
+|---|---|
+| Laptop (CPU, ~10 fotos/s) | `uv run python scripts/build_derived.py all` |
+| Lab (GPU, 4090) | ver abajo |
+
+En el lab corre en un entorno propio de uv (`uv run --script`), con `onnxruntime-gpu` y sus libs CUDA: no toca el `.venv` ni se mezcla con el cuDNN de torch. `--device cuda` falla si onnxruntime no puede usar la GPU, en vez de caer a CPU en silencio.
+
+```bash
+nvidia-smi                                   # la GPU es compartida: mirar antes de lanzar
+export UV_CACHE_DIR=/scratch/hsalomon/cache/uv
+nohup setsid uv run --script scripts/build_derived.py all --device cuda > build_derived.log 2>&1 &
+```
+
+```bash
+tail -n 3 build_derived.log                  # progreso; nunca tail -f
+```
+
+Si hay un reset (07:30), repetir el mismo `nohup ...`. Al terminar, los archivos de `derived/` se leen desde los notebooks 02, 03 y 05 (en el lab, o copiados a la laptop con `gcloud storage cp`).
+
 ## Roadmap
 
 | # | Notebook | Pregunta central |

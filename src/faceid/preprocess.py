@@ -6,7 +6,7 @@ CASIA ya viene alineado: en train se usa solo to_input. LFW, webcam y demo pasan
 import cv2
 import numpy as np
 
-from faceid.align import ARCFACE_TEMPLATE_112, align_face, roll, yaw_proxy
+from faceid.align import ARCFACE_TEMPLATE_112, align_face, nme, roll, yaw_proxy
 
 # [E] Si no hay cara: suponemos que ocupa el cuadrado central de lado 0,5 × min(alto, ancho).
 # En LFW (250×250, caras centradas por construcción) los ojos quedan así cerca de la plantilla.
@@ -18,6 +18,39 @@ def _fallback_points(shape):
     h, w = shape[:2]
     side = FALLBACK_SIDE * min(h, w)
     return ARCFACE_TEMPLATE_112 * side / 112 + [(w - side) / 2, (h - side) / 2]
+
+
+def central_face(faces, width, height):
+    """Índice de la cara cuya caja tiene el centro más cerca del centro de la imagen."""
+    centers = (faces.boxes[:, :2] + faces.boxes[:, 2:]) / 2
+    return int(np.argmin(np.linalg.norm(centers - [width / 2, height / 2], axis=1)))
+
+
+def pad_to_square(img):
+    """Lienzo cuadrado con margen negro y la imagen centrada (SCRFD y los giros necesitan margen)."""
+    alto, ancho = img.shape[:2]
+    lado = int(np.ceil(np.hypot(alto, ancho)))
+    arriba, izq = (lado - alto) // 2, (lado - ancho) // 2
+    canvas = np.zeros((lado, lado, 3), img.dtype)
+    canvas[arriba:arriba + alto, izq:izq + ancho] = img
+    return canvas
+
+
+def measure_crop(crop_bgr, detector, threshold=0.5):
+    """Mide qué tan alineado viene un crop ya alineado (CASIA): detecta con margen y compara con la plantilla.
+
+    Devuelve n_faces, score, points (5×2 en coordenadas del crop, lista plana), nme, yaw y roll.
+    """
+    canvas = pad_to_square(crop_bgr)
+    offset = (canvas.shape[0] - crop_bgr.shape[0]) // 2  # el crop queda centrado en el lienzo
+    faces = detector.detect(canvas, threshold)
+    row = {"n_faces": len(faces), "score": np.nan, "points": None, "nme": np.nan, "yaw": np.nan, "roll": np.nan}
+    if len(faces):
+        i = central_face(faces, *canvas.shape[1::-1])
+        pts = faces.points[i] - offset
+        row.update(score=float(faces.scores[i]), points=pts.ravel().tolist(), nme=nme(pts),
+                   yaw=yaw_proxy(pts), roll=roll(pts))
+    return row
 
 
 def preprocess(img_bgr, detector, threshold=0.5, retry_threshold=0.2):
@@ -36,9 +69,7 @@ def preprocess(img_bgr, detector, threshold=0.5, retry_threshold=0.2):
         return cv2.cvtColor(crop, cv2.COLOR_BGR2RGB), info
     if len(faces) > 1 and status == "ok":
         status = "multi"
-    h, w = img_bgr.shape[:2]
-    centers = (faces.boxes[:, :2] + faces.boxes[:, 2:]) / 2
-    i = int(np.argmin(np.linalg.norm(centers - [w / 2, h / 2], axis=1)))
+    i = central_face(faces, *img_bgr.shape[1::-1])
     pts = faces.points[i]
     info = {"status": status, "n_faces": len(faces), "score": float(faces.scores[i]), "points": pts,
             "yaw": yaw_proxy(pts), "roll": roll(pts)}

@@ -1,0 +1,49 @@
+{
+ "onnxruntime": "1.32.0",
+ "available_providers": [
+  "TensorrtExecutionProvider",
+  "CUDAExecutionProvider",
+  "CPUExecutionProvider"
+ ],
+ "n_img": 300,
+ "runs": {
+  "cpu": {
+   "requested": [
+    "CPUExecutionProvider"
+   ],
+   "active": [
+    "CPUExecutionProvider"
+   ],
+   "warnings": [],
+   "total_s": 7.23,
+   "img_per_s": 41.5,
+   "detect_ms_median": 23.41,
+   "detect_ms_p95": 28.9,
+   "net_ms_median": 21.9,
+   "n_faces": 406
+  },
+  "gpu": {
+   "requested": [
+    "CUDAExecutionProvider",
+    "CPUExecutionProvider"
+   ],
+   "active": [
+    "CUDAExecutionProvider",
+    "CPUExecutionProvider"
+   ],
+   "warnings": [],
+   "total_s": 0.946,
+   "img_per_s": 317.1,
+   "detect_ms_median": 3.15,
+   "detect_ms_p95": 3.21,
+   "net_ms_median": 2.29,
+   "n_faces": 406
+  }
+ },
+ "consistency": {
+  "imgs_same_n_faces": 300,
+  "imgs_total": 300,
+  "max_abs_diff_points_px": 0.0128021240234375,
+  "max_abs_diff_boxes_px": 0.031887054443359375
+ }
+}

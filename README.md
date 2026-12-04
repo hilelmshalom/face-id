@@ -27,7 +27,7 @@ En el lab, antes de `uv sync`: `export UV_CACHE_DIR=/scratch/hsalomon/cache/uv` 
 | Laptop | disco Kingston `/mnt/d/dataset-faceid`: solo subsets empaquetados |
 | Webcam propia | solo laptop, nunca sale de ahí (ni git, ni bucket, ni wandb) |
 | Detector SCRFD y reconocedor `w600k_r50` (buffalo_l, solo investigación no comercial) | `$FACEID_DATA/models/buffalo_l/{det_10g,w600k_r50}.onnx`, sin versionar: [bajar `buffalo_l.zip`](https://github.com/deepinsight/insightface/releases/download/v0.7/buffalo_l.zip) (289 MB) y extraer esos dos |
-| Detector YuNet (233 KB, MIT; descartado, ver notebook 02) | `$FACEID_DATA/models/face_detection_yunet_2023mar.onnx`, sin versionar: [bajar de opencv_zoo](https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx) |
+| Detector YuNet (233 KB, MIT; para reproducir el [control de detección y alineación](notebooks/02_control_yunet.ipynb)) | `$FACEID_DATA/models/face_detection_yunet_2023mar.onnx`, sin versionar: [bajar de opencv_zoo](https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx) |
 
 La ruta activa se toma de `FACEID_DATA` en `.env`.
 

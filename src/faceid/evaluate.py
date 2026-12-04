@@ -34,6 +34,11 @@ def tar_at_far(far, tar, target):
     return float(tar[far <= target].max())
 
 
+def threshold_at_far(far, thr, target):
+    """Umbral más laxo con FAR <= target: el punto de operación que se fija en validación."""
+    return float(thr[far <= target][-1])  # far no decrece al bajar el umbral
+
+
 def accuracy(sim, same, threshold):
     """Fracción de pares bien decididos con un umbral fijo."""
     return float(((np.asarray(sim) >= threshold) == np.asarray(same, bool)).mean())

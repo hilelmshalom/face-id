@@ -17,6 +17,8 @@ La velocidad no es el objetivo: un paso que el autor no entiende es deuda, no av
 
 - Los notebooks se trabajan **en orden**: 01 → 02 → 03 → 04 → 05.
 - No se empieza el notebook N+1 hasta que el **checklist de salida** del N esté tildado.
+  Excepción (2026-12-04): el 04 avanza en paralelo con el 03 en la rama `notebook-04`.
+  Sus conclusiones de verificación esperan al umbral de CASIA val y al baseline del 03.
 - Código reutilizable va a `src/faceid/` solo cuando un notebook lo usa dos veces o lo necesita un script.
 - Una dependencia nueva entra con `uv add <pkg>` **solo** cuando un notebook la necesita, y se commitea con `uv.lock`.
 - Nada de carpetas, configs o abstracciones "para después".

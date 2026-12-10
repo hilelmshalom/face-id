@@ -26,7 +26,7 @@ model:
   emb_dim: 512
 
 loss:
-  kind: arcface       # softmax | cosface | arcface | adaface | triplet
+  kind: arcface       # softmax | cosface | arcface | adaface | magface | triplet
   s: 64.0
   m: 0.5
 

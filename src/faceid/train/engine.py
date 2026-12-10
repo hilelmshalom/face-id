@@ -135,7 +135,10 @@ def fit(cfg: dict[str, Any], run, out_dir: str | Path, resume: bool = True) -> d
     head = build_head(lc["kind"], emb_dim=cfg["model"].get("emb_dim", 512), n_classes=D["n_classes"],
                       **_head_kwargs(lc)).to(device)
     params = list(model.parameters()) + list(head.parameters())  # la cabeza también aprende
-    opt = torch.optim.SGD(params, lr=t["lr"], momentum=t.get("momentum", 0.9), weight_decay=t.get("weight_decay", 5e-4))
+    if t.get("optimizer", "sgd") == "adamw":  # ConvNeXt se entrena con AdamW: con SGD lr=0,1 y LayerNorm suele divergir
+        opt = torch.optim.AdamW(params, lr=t["lr"], weight_decay=t.get("weight_decay", 0.05))
+    else:
+        opt = torch.optim.SGD(params, lr=t["lr"], momentum=t.get("momentum", 0.9), weight_decay=t.get("weight_decay", 5e-4))
     steps_per_epoch = len(loader)
     total = t["epochs"] * steps_per_epoch
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lr_lambda(total, int(t.get("warmup_epochs", 1) * steps_per_epoch)))
@@ -172,8 +175,12 @@ def fit(cfg: dict[str, Any], run, out_dir: str | Path, resume: bool = True) -> d
     # ---- loop
     log_every = int(t.get("log_every", 50))
     clip = float(t.get("grad_clip", 5.0))
+    warm = int(t.get("margin_warmup_epochs", 0))
     for ep in range(start_epoch, t["epochs"]):
         model.train(); head.train()
+        if warm:  # m sube lineal de 0 al de la config en `warm` épocas: ConvNeXt no aprende con m=0,5 desde el inicio
+            head.set_margin(lc["m"] * min(1.0, ep / warm))
+            run.log({"epoch": ep, "train/margin": head.m})
         if pk is not None:
             pk.set_epoch(ep)
         t0, n_img = time.time(), 0

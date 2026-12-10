@@ -41,6 +41,22 @@ class TinyNet(nn.Module):
         return self.bn(self.fc(self.pool(self.body(x)).flatten(1)))
 
 
+def convnext_tiny_112(emb_dim: int = 512) -> nn.Module:
+    """ConvNeXt-Tiny de torchvision (sin pesos preentrenados) adaptada a caras de 112x112.
+
+    El stem original (patchify 4x4, stride 4) deja 3x3 al final con 112 px. Con stride 2 las etapas quedan en
+    56 -> 28 -> 14 -> 7, la misma grilla final que las IResNet de InsightFace (y el costo de ConvNeXt-T a 224 px).
+    Cabeza de embedding como arcface_torch: pooling global -> LayerNorm -> Linear(768, d) -> BatchNorm1d.
+    """
+    from torchvision.models import convnext_tiny
+
+    m = convnext_tiny()
+    m.features[0][0] = nn.Conv2d(3, 96, kernel_size=4, stride=2, padding=1)
+    m.classifier[2] = nn.Linear(768, emb_dim)
+    m.classifier.append(nn.BatchNorm1d(emb_dim))
+    return m
+
+
 def _import_arcface_torch():
     d = os.environ.get("FR_ARCFACE_TORCH")
     if not d or not Path(d, "backbones").is_dir():
@@ -67,10 +83,12 @@ def get_backbone(name: str, emb_dim: int = 512, amp: bool = False, **kw) -> nn.M
     name = name.lower()
     if name == "tiny":
         return TinyNet(emb_dim, **kw)
+    if name == "convnext_t":
+        return convnext_tiny_112(emb_dim)
     if name in ARCFACE_TORCH_NAMES:
         get_model = _import_arcface_torch()
         return get_model(name, num_features=emb_dim, fp16=bool(amp), **kw)
-    raise ValueError(f"backbone desconocido: {name!r} (opciones: tiny, {', '.join(ARCFACE_TORCH_NAMES)})")
+    raise ValueError(f"backbone desconocido: {name!r} (opciones: tiny, convnext_t, {', '.join(ARCFACE_TORCH_NAMES)})")
 
 
 def count_params(model: nn.Module) -> int:

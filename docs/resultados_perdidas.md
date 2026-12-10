@@ -1,7 +1,8 @@
 # Funciones de pérdida en MobileFaceNet: validación CASIA y test LFW
 
 Media ± desvío de 3 semillas, en %. Fuente: wandb `watch-wizards/face-recognition`, corridas
-`mbf-<pérdida>-afin-s{0,1,2}` y sus evaluaciones `eval-…-lfw` del 2026-12-10 (las 15 sobre los mismos crops de LFW).
+`mbf-<pérdida>-afin-s{0,1,2}` y sus evaluaciones `eval-…-lfw` del 2026-12-10.
+Las de MagFace usan un `lfw_112` armado en otra máquina con la misma cadena (mismo `labels_sha256`).
 Mismo backbone, datos (CASIA-WebFace, 481.285 imágenes de train), split y 20 épocas; solo cambia la pérdida.
 
 | Pérdida | EER val CASIA ↓ | EER LFW ↓ | Accuracy LFW 10-fold ↑ | TAR@FAR=1e-3 LFW ↑ |
@@ -11,16 +12,19 @@ Mismo backbone, datos (CASIA-WebFace, 481.285 imágenes de train), split y 20 é
 | CosFace (m=0,35) | 10,10 ± 0,38 | **0,84 ± 0,08** | 99,12 ± 0,07 | 96,83 ± 1,51 |
 | ArcFace (m=0,5) | 10,23 ± 0,12 | 0,91 ± 0,10 | 99,06 ± 0,06 | **97,62 ± 0,28** |
 | AdaFace (m=0,4, h=0,333) | 10,24 ± 0,10 | 0,89 ± 0,07 | **99,19 ± 0,08** | 97,61 ± 0,50 |
+| MagFace (m de 0,45 a 0,8 según ‖f‖) | 9,87 ± 0,09 | 0,90 ± 0,06 | 99,07 ± 0,11 | 97,41 ± 0,38 |
 
 EER de validación: el mejor de las 20 épocas. TAR@FAR=1e-3 se apoya en solo 3 falsos aceptados
 (LFW tiene 3.000 pares impostores): tomarlo como orientativo.
 
 ## Lectura
 
-- Las tres pérdidas con margen (CosFace, ArcFace, AdaFace) bajan el EER de LFW respecto de Softmax y Triplet.
-- Entre las tres, las diferencias (≤ 0,07 puntos de EER) son del tamaño de la variación entre semillas:
-  **con estos datos AdaFace no mejora a ArcFace**. LFW tiene fotos de buena calidad; la ventaja que AdaFace
+- Las cuatro pérdidas con margen (CosFace, ArcFace, AdaFace, MagFace) bajan el EER de LFW respecto de Softmax y Triplet.
+- Entre las cuatro, las diferencias (≤ 0,07 puntos de EER) son del tamaño de la variación entre semillas:
+  **con estos datos ni AdaFace ni MagFace mejoran a ArcFace**. LFW tiene fotos de buena calidad; la ventaja que AdaFace
   declara es en imágenes de baja calidad, que acá no se midió.
+- MagFace no llega a adaptar el margen: en MobileFaceNet la norma ‖f‖ se estabiliza cerca de 13
+  (`train/mag/norm_mean`), apenas por encima de l_a = 10, así que el margen queda casi fijo en ~0,46.
 - Triplet gana en validación CASIA y pierde en LFW.
 
 ## Reproducir

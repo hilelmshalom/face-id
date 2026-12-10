@@ -50,6 +50,24 @@ uv run python scripts/eval_lfw.py --model watch-wizards/face-recognition/mbf-ada
     --tau <umbral de LFW limpio> --pairs $FR_DATA/pairs.txt
 ```
 
+## Arquitectura: ConvNeXt-Tiny contra MobileFaceNet (ArcFace)
+
+ConvNeXt-Tiny de torchvision (28,2 M parámetros, 14× MobileFaceNet), sin preentrenar,
+con stem de paso 2 para 112 px. Una sola semilla (`convnext_t-arcface-mwarm-afin-s0`, evaluación `a85qzdpk`).
+**No es una comparación de una sola variable:** ConvNeXt usa AdamW (lr 1e-3, wd 0,05) y el margen de ArcFace
+crece de 0 a 0,5 en las primeras 4 épocas; MobileFaceNet usa SGD lr 0,1 con margen fijo.
+
+| Backbone | EER val CASIA ↓ | EER LFW ↓ | Accuracy LFW 10-fold ↑ | TAR@FAR=1e-3 LFW ↑ |
+|---|---:|---:|---:|---:|
+| MobileFaceNet (3 semillas) | 10,23 ± 0,12 | 0,91 ± 0,10 | 99,06 ± 0,06 | 97,62 ± 0,28 |
+| ConvNeXt-Tiny (1 semilla) | 11,47 | 2,27 [1,79–2,85] | 97,53 ± 0,77 | 89,63 |
+
+- **ConvNeXt-Tiny no supera a MobileFaceNet con esta receta y 20 épocas.** Las redes grandes
+  suelen necesitar más épocas y más datos que CASIA (≈0,5 M imágenes).
+- Con margen fijo 0,5 desde el inicio (`convnext_t-arcface-afin-s0`) el entrenamiento colapsa: todos los pares
+  quedan con coseno ≈0,9 (media impostores 0,918, genuinos 0,987), EER LFW 6,47 %. El calentamiento del margen
+  lo evita: ahora la media de coseno es 0,03 en impostores y 0,62 en genuinos.
+
 ## Reproducir
 
 ```bash

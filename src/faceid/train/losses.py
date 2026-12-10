@@ -168,13 +168,53 @@ class TripletHead(nn.Module):
         return l.mean()
 
 
+class MagFaceHead(MarginHead):
+    """MagFace (Meng et al., CVPR 2021): la norma ‖f‖ = a ES la calidad, y el margen angular crece con ella.
+
+    a se recorta a [l_a, u_a]; margen m(a) lineal de l_m (a = l_a) a u_m (a = u_a); clase verdadera s·cos(θ + m(a)).
+    Solo con eso la red bajaría ‖f‖ para achicar el margen: el regularizador g(a) = a/u_a² + 1/a (mínimo en a = u_a)
+    empuja a las caras fáciles a normas altas. Pérdida = CE + λ_g·mean(g(a)).
+    Defaults del código oficial (IrvingMeng/MagFace): s=64, l_a=10, u_a=110, l_m=0.45, u_m=0.8, λ_g=35.
+    """
+
+    def __init__(self, emb_dim: int, n_classes: int, s: float = 64.0, l_a: float = 10.0, u_a: float = 110.0,
+                 l_m: float = 0.45, u_m: float = 0.8, lambda_g: float = 35.0):
+        super().__init__(emb_dim, n_classes, "cosface", s=s, m=0.0)
+        self.kind = "magface"
+        self.l_a, self.u_a, self.l_m, self.u_m, self.lambda_g = map(float, (l_a, u_a, l_m, u_m, lambda_g))
+        self.last_stats: dict = {}
+
+    def norm_margin(self, emb: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        a = emb.float().norm(dim=1).clamp(self.l_a, self.u_a)
+        return a, (self.u_m - self.l_m) / (self.u_a - self.l_a) * (a - self.l_a) + self.l_m
+
+    def forward(self, emb: torch.Tensor, labels: torch.Tensor | None = None) -> torch.Tensor:
+        cos = self.cosine(emb)
+        if labels is None:
+            return self.s * cos
+        _, m = self.norm_margin(emb)
+        cos_y = cos.gather(1, labels[:, None]).squeeze(1)
+        sin_y = torch.sqrt((1.0 - cos_y * cos_y).clamp_min(1e-7))
+        phi = cos_y * torch.cos(m) - sin_y * torch.sin(m)               # cos(θ + m(a))
+        phi = torch.where(cos_y > torch.cos(math.pi - m), phi, cos_y - torch.sin(math.pi - m) * m)  # como ArcFace
+        return self.s * cos.scatter(1, labels[:, None], phi[:, None])
+
+    def loss(self, emb: torch.Tensor, labels: torch.Tensor) -> torch.Tensor:
+        a, m = self.norm_margin(emb)
+        g = (a / self.u_a ** 2 + 1 / a).mean()
+        self.last_stats = {"mag/norm_mean": float(a.mean()), "mag/margin_mean": float(m.mean()), "mag/g": float(g)}
+        return F.cross_entropy(self(emb, labels), labels) + self.lambda_g * g
+
+
 def build_head(kind: str, emb_dim: int = 512, n_classes: int | None = None, **kw) -> nn.Module:
     if kind.lower() == "triplet":
         return TripletHead(**kw)
     if n_classes is None:
-        raise ValueError("n_classes es obligatorio para softmax/cosface/arcface/adaface")
+        raise ValueError("n_classes es obligatorio para softmax/cosface/arcface/adaface/magface")
     if kind.lower() == "adaface":
         return AdaFaceHead(emb_dim, n_classes, **kw)
+    if kind.lower() == "magface":
+        return MagFaceHead(emb_dim, n_classes, **kw)
     return MarginHead(emb_dim, n_classes, kind, **kw)
 
 
@@ -249,6 +289,16 @@ def selftest():
         assert torch.allclose(ada(e, y)[ar, y] / ada.s, ref, atol=1e-4), ms
     ada.train(); ada(F.normalize(emb) * 30, y)
     assert abs(ada.batch_mean.item() - (0.99 * 20 + 0.01 * 30)) < 1e-4  # EMA solo en train
+    # MagFace: con ‖f‖ = l_a el margen es l_m y con ‖f‖ ≥ u_a es u_m; g(a) baja hacia u_a
+    mag = build_head("magface", d, C)
+    for norm, m in ((mag.l_a, mag.l_m), (mag.u_a, mag.u_m), (500.0, mag.u_m)):
+        e = F.normalize(emb) * norm
+        th = torch.acos(mag.cosine(e)[ar, y])
+        ok = th + m < math.pi  # fuera de eso rige el reemplazo monótono de ArcFace
+        assert torch.allclose((mag(e, y)[ar, y] / mag.s)[ok], torch.cos(th + m)[ok], atol=1e-4), norm
+    gs = [mag.loss(F.normalize(emb) * n, y).item() - F.cross_entropy(mag(F.normalize(emb) * n, y), y).item()
+          for n in (50.0, 110.0)]
+    assert gs[1] < gs[0]
     # pérdida inicial (W y emb aleatorios): cos θ_j ~ N(0, 1/d), θ_y ≈ π/2
     #   logit target ≈ s·cos(π/2 + m) = -s·sin(m)
     #   logsumexp(resto) ≈ log C + (s²/d)/2      (E[e^X] = e^{σ²/2})
@@ -266,10 +316,11 @@ def selftest():
     centers = F.normalize(torch.randn(C, d)) * 3
     X = centers[torch.arange(C).repeat_interleave(40)] + 0.5 * torch.randn(C * 40, d)
     Y = torch.arange(C).repeat_interleave(40)
-    for kind in ("softmax", "cosface", "arcface", "adaface", "triplet"):
+    for kind in ("softmax", "cosface", "arcface", "adaface", "magface", "triplet"):
         torch.manual_seed(1)
         net = nn.Sequential(nn.Linear(d, 64), nn.ReLU(), nn.Linear(64, 32))
-        head = build_head(kind, 32, C, **({"s": 16.0} if kind in ("cosface", "arcface", "adaface") else {}))
+        head = build_head(kind, 32, C, **({"s": 16.0} if kind in ("cosface", "arcface", "adaface") else
+                                             {"s": 16.0, "l_a": 1.0, "u_a": 20.0} if kind == "magface" else {}))
         opt = torch.optim.SGD(list(net.parameters()) + list(head.parameters()), lr=0.1, momentum=0.9)
         sampler = PKSampler(Y, P=8, K=4, n_batches=10)
         losses = []
@@ -289,7 +340,7 @@ def selftest():
     s = PKSampler(Y, P=5, K=4, n_batches=3)
     for b in s:
         assert len(b) == 20 and all(v == 4 for v in torch.bincount(Y[b]).tolist() if v)
-    print("arcface_head selftest OK (softmax/cosface/arcface/adaface/triplet, PKSampler, AMP bf16)")
+    print("arcface_head selftest OK (softmax/cosface/arcface/adaface/magface/triplet, PKSampler, AMP bf16)")
     print(f"loss inicial ArcFace C=10572: medida {l0:.2f} vs derivada {approx:.2f}")
 
 

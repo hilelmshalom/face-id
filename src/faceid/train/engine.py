@@ -97,7 +97,7 @@ def _loader(ds: fdata.CropDataset, cfg: Mapping[str, Any], device: torch.device,
 def _head_kwargs(lc: Mapping[str, Any]) -> dict[str, Any]:
     if lc["kind"] == "triplet":
         return {"margin": lc.get("margin", 0.2)}
-    return {k: lc[k] for k in ("s", "m", "h", "t_alpha") if lc.get(k) is not None}
+    return {k: lc[k] for k in ("s", "m", "h", "t_alpha", "l_a", "u_a", "l_m", "u_m", "lambda_g") if lc.get(k) is not None}
 
 
 # ----------------------------------------------------------------------------- checkpoints

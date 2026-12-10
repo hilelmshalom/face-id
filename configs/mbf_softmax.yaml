@@ -1,0 +1,4 @@
+# S · Softmax, CASIA-WebFace, semillas 0,1,2 (diseno_experimental_v2, §5)
+base: base.yaml
+run: {plan_id: S, tags: [S, casia]}
+loss: {kind: softmax, s: null, m: null}

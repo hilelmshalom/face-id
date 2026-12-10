@@ -17,6 +17,8 @@ dependencies = [
     "huggingface-hub>=2.5.0",
     "google-cloud-storage>=3.17.2",
     "onnxruntime>=1.32.0",
+    "pyyaml>=6.0.4",
+    "scikit-image>=0.26.0",
 ]
 
 [dependency-groups]

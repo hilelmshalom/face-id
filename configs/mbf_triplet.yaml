@@ -1,0 +1,4 @@
+# T · Triplet α=0,2 con PK-sampling (P×K = 64×4 = 256 por batch), CASIA, semillas 0,1,2
+base: base.yaml
+run: {plan_id: T, tags: [T, casia]}
+loss: {kind: triplet, margin: 0.2, P: 64, K: 4, s: null, m: null}

@@ -17,3 +17,5 @@ wandb/
 *credentials*.json
 service-account*.json
 logs/
+runs/
+outputs/

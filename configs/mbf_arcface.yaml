@@ -1,0 +1,4 @@
+# A · ArcFace m=0,5 s=64, CASIA, semillas 0,1,2
+base: base.yaml
+run: {plan_id: A, tags: [A, casia]}
+loss: {kind: arcface, s: 64.0, m: 0.5}

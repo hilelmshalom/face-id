@@ -2,7 +2,7 @@
 # requires-python = ">=3.12"
 # dependencies = [
 #   "insightface==0.7.3", "onnxruntime-gpu[cuda,cudnn]==1.32.0",
-#   "opencv-python-headless", "numpy", "pyarrow", "huggingface-hub", "scikit-image",
+#   "opencv-python-headless", "numpy", "pyarrow", "huggingface-hub", "scikit-image", "pillow",
 # ]
 # ///
 """Crops alineados 112x112 para ENTRENAR (CASIA-WebFace) y evaluar (LFW), en el formato CropStore de faceid.train.data.
@@ -14,6 +14,8 @@ los dos scripts originales del lab (prep_casia v0 + convert_store: allá se guar
 
     uv run --script scripts/prep_train_data.py casia --out $FR_DATA/casia_112 --det .../det_10g.onnx
     uv run --script scripts/prep_train_data.py lfw   --out $FR_DATA/lfw_112 --lfw $FR_DATA/lfw --det ...
+
+LFW en baja resolución (sonda de la evaluación): agregar `--scale 0.25` (niveles usados: 0.5, 0.25, 0.125).
 
 CASIA es reanudable por shard (state.json): tras el reset de las 07:30 se relanza el mismo comando.
 Formato de salida: images.u8 (n,112,112,3) RGB, labels.npy, meta.json, names.txt (+ paths.txt en LFW).
@@ -59,6 +61,15 @@ def central_crop(det, bgr: np.ndarray) -> np.ndarray | None:
     cx, cy = bgr.shape[1] / 2, bgr.shape[0] / 2
     off = ((bb[:, 0] + bb[:, 2]) / 2 - cx) ** 2 + ((bb[:, 1] + bb[:, 3]) / 2 - cy) ** 2
     return norm_crop(bgr, kps[int(np.argmax(area - off * 2.0))], 112)[:, :, ::-1]
+
+
+def lowres(img: np.ndarray, scale: float) -> np.ndarray:
+    """Baja la resolución a `scale` y vuelve al tamaño original (bicúbico, con antialias de PIL)."""
+    from PIL import Image
+
+    h, w = img.shape[:2]
+    small = Image.fromarray(img).resize((max(1, round(w * scale)), max(1, round(h * scale))), Image.BICUBIC)
+    return np.asarray(small.resize((w, h), Image.BICUBIC))
 
 
 def finalize(out: Path, n: int, labels: np.ndarray, meta: dict, names: list[str], paths: list[str] | None = None):
@@ -138,7 +149,10 @@ def lfw(a):
     idx = {nm: i for i, nm in enumerate(names)}
     labels, paths, fails = [], [], []
     for f in files:
-        crop = central_crop(det, cv2.imread(str(root / f)))
+        img = cv2.imread(str(root / f))
+        if a.scale < 1:  # se degrada la foto original, antes de detectar: como una cámara mala
+            img = lowres(img, a.scale)
+        crop = central_crop(det, img)
         if crop is None:  # sin fila: eval_lfw.py reporta y excluye los pares que la usan
             fails.append(f)
             continue
@@ -147,7 +161,8 @@ def lfw(a):
     imgs.flush(); del imgs
     finalize(out, len(paths), np.asarray(labels), {"source": "lfw", "version": "lfw-original",
                                                   "license": "LFW (uso de investigación)",
-                                                  "n_detection_fails": len(fails), "fails": fails}, names, paths)
+                                                  "n_detection_fails": len(fails), "fails": fails,
+                                                  "scale": a.scale}, names, paths)
     print("PREP_LFW_DONE", flush=True)
 
 
@@ -157,6 +172,7 @@ if __name__ == "__main__":
     p.add_argument("--out", required=True)
     p.add_argument("--det", required=True, help="det_10g.onnx de buffalo_l")
     p.add_argument("--lfw", help="carpeta LFW original (<nombre>/<nombre>_NNNN.jpg)")
+    p.add_argument("--scale", type=float, default=1.0, help="solo LFW: baja resolución antes de detectar")
     p.add_argument("--version", default="v0-20261119", help="alias del artifact `dataset` en W&B")
     a = p.parse_args()
     {"casia": casia, "lfw": lfw}[a.what](a)

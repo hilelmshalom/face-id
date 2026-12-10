@@ -52,6 +52,12 @@ class MarginHead(nn.Module):
         nn.init.normal_(self.weight, std=0.01)
         self.bias = nn.Parameter(torch.zeros(n_classes)) if kind == "softmax" else None
         if kind == "arcface":
+            self.set_margin(self.m)
+
+    def set_margin(self, m: float) -> None:
+        """Cambia m durante el entrenamiento (calentamiento del margen, train.margin_warmup_epochs)."""
+        self.m = float(m)
+        if self.kind == "arcface":
             self.cos_m, self.sin_m = math.cos(self.m), math.sin(self.m)
             self.th = math.cos(math.pi - self.m)          # si θ + m > π, cos deja de ser monótono
             self.mm = math.sin(math.pi - self.m) * self.m
@@ -249,6 +255,10 @@ def selftest():
         assert torch.allclose(ada(e, y)[ar, y] / ada.s, ref, atol=1e-4), ms
     ada.train(); ada(F.normalize(emb) * 30, y)
     assert abs(ada.batch_mean.item() - (0.99 * 20 + 0.01 * 30)) < 1e-4  # EMA solo en train
+    # set_margin deja la cabeza igual que una construida con ese m
+    h1, h2 = build_head("arcface", d, C, m=0.5), build_head("arcface", d, C, m=0.2)
+    h2.weight.data.copy_(h1.weight.data); h1.set_margin(0.2)
+    assert torch.allclose(h1(emb, y), h2(emb, y))
     # pérdida inicial (W y emb aleatorios): cos θ_j ~ N(0, 1/d), θ_y ≈ π/2
     #   logit target ≈ s·cos(π/2 + m) = -s·sin(m)
     #   logsumexp(resto) ≈ log C + (s²/d)/2      (E[e^X] = e^{σ²/2})

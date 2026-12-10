@@ -175,8 +175,12 @@ def fit(cfg: dict[str, Any], run, out_dir: str | Path, resume: bool = True) -> d
     # ---- loop
     log_every = int(t.get("log_every", 50))
     clip = float(t.get("grad_clip", 5.0))
+    warm = int(t.get("margin_warmup_epochs", 0))
     for ep in range(start_epoch, t["epochs"]):
         model.train(); head.train()
+        if warm:  # m sube lineal de 0 al de la config en `warm` épocas: ConvNeXt no aprende con m=0,5 desde el inicio
+            head.set_margin(lc["m"] * min(1.0, ep / warm))
+            run.log({"epoch": ep, "train/margin": head.m})
         if pk is not None:
             pk.set_epoch(ep)
         t0, n_img = time.time(), 0

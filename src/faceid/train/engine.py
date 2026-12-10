@@ -135,7 +135,10 @@ def fit(cfg: dict[str, Any], run, out_dir: str | Path, resume: bool = True) -> d
     head = build_head(lc["kind"], emb_dim=cfg["model"].get("emb_dim", 512), n_classes=D["n_classes"],
                       **_head_kwargs(lc)).to(device)
     params = list(model.parameters()) + list(head.parameters())  # la cabeza también aprende
-    opt = torch.optim.SGD(params, lr=t["lr"], momentum=t.get("momentum", 0.9), weight_decay=t.get("weight_decay", 5e-4))
+    if t.get("optimizer", "sgd") == "adamw":  # ConvNeXt se entrena con AdamW: con SGD lr=0,1 y LayerNorm suele divergir
+        opt = torch.optim.AdamW(params, lr=t["lr"], weight_decay=t.get("weight_decay", 0.05))
+    else:
+        opt = torch.optim.SGD(params, lr=t["lr"], momentum=t.get("momentum", 0.9), weight_decay=t.get("weight_decay", 5e-4))
     steps_per_epoch = len(loader)
     total = t["epochs"] * steps_per_epoch
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lr_lambda(total, int(t.get("warmup_epochs", 1) * steps_per_epoch)))

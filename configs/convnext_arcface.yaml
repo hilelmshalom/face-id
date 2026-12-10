@@ -1,0 +1,8 @@
+# Cx · ConvNeXt-Tiny (28 M parámetros, stem con stride 2 para 112 px) con ArcFace m=0,5: el eje de arquitectura
+# moderna frente a MobileFaceNet (mbf_arcface.yaml). Pérdida, datos, split y 20 épocas iguales.
+# Cambia el optimizador: AdamW (lr 1e-3, wd 0,05), la receta de ConvNeXt [C, verificar con la 1.ª corrida].
+base: base.yaml
+run: {plan_id: Cx, tags: [Cx, arch, casia]}
+model: {backbone: convnext_t}
+loss: {kind: arcface, s: 64.0, m: 0.5}
+train: {optimizer: adamw, lr: 1.0e-3, weight_decay: 0.05, warmup_epochs: 1}

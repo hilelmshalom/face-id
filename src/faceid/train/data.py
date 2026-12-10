@@ -1,7 +1,7 @@
 """Datos: crops alineados 112x112 guardados como memmap uint8, split por identidad y pares de validación.
 
 Intuición del formato: decodificar ~500K JPEG por época deja a la 4090 esperando al dataloader
-(lab_gpu14.md, "GPU al 30–50%"). Por eso `scripts/align_dataset.py` detecta, alinea y escribe UNA vez
+(lab_gpu14.md, "GPU al 30–50%"). Por eso `scripts/prep_train_data.py` detecta, alinea y escribe UNA vez
 todos los crops en un arreglo `images.u8` (N, 112, 112, 3) RGB; después leer una imagen es indexar memoria.
 
 Formato de una carpeta de datos (`data.root`):
@@ -65,7 +65,7 @@ class CropStore:
 
 
 def create_store(root: str | Path, n: int, image_size: int = 112) -> np.memmap:
-    """Memmap escribible para `align_dataset.py`. Al terminar, llamar a `finalize_store`."""
+    """Memmap escribible (lo usa `scripts/wds_to_folders.py --store`). Al terminar, llamar a `finalize_store`."""
     root = Path(root)
     root.mkdir(parents=True, exist_ok=True)
     return np.memmap(root / "images.u8", dtype=np.uint8, mode="w+", shape=(n, image_size, image_size, 3))

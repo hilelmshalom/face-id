@@ -1,0 +1,4 @@
+# CAP-CNN4 · ArcFace con CNN plana de 4 conv (stride 2, BN, PReLU, sin residuales): piso del eje de profundidad
+base: mbf_arcface.yaml
+run: {plan_id: CAP-CNN4, tags: [capacity, casia]}
+model: {backbone: tiny}

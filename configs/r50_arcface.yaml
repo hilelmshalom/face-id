@@ -1,0 +1,4 @@
+# CAP-R50 · ArcFace con IResNet-50, CASIA limpio (comparable con ArcFace Tabla II)
+base: mbf_arcface.yaml
+run: {plan_id: CAP-R50, tags: [capacity, casia]}
+model: {backbone: r50}

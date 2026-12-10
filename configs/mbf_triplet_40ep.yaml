@@ -1,0 +1,4 @@
+# T2x · Triplet con 40 épocas, semilla 0: control de "Triplet peor = Triplet subentrenado" (hueco 4)
+base: mbf_triplet.yaml
+run: {plan_id: T2x, tags: [T2x, casia], variant: 40ep}
+train: {epochs: 40}

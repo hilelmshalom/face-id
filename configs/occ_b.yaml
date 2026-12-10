@@ -1,0 +1,3 @@
+base: occ_a.yaml
+run: {plan_id: OCC-B, variant: occ-b, tags: [occlusion, casia]}
+model: {backbone: mbf_attention}

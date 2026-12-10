@@ -20,8 +20,31 @@ EER de validación: el mejor de las 20 épocas. TAR@FAR=1e-3 se apoya en solo 3 
 - Las tres pérdidas con margen (CosFace, ArcFace, AdaFace) bajan el EER de LFW respecto de Softmax y Triplet.
 - Entre las tres, las diferencias (≤ 0,07 puntos de EER) son del tamaño de la variación entre semillas:
   **con estos datos AdaFace no mejora a ArcFace**. LFW tiene fotos de buena calidad; la ventaja que AdaFace
-  declara es en imágenes de baja calidad, que acá no se midió.
+  declara es en imágenes de baja calidad (ver la sección de baja resolución).
 - Triplet gana en validación CASIA y pierde en LFW.
+
+## LFW en baja resolución: ArcFace contra AdaFace
+
+Una foto de cada par se achica antes de detectar y alinear y se vuelve a agrandar (bicúbico); la otra queda
+limpia. Media ± desvío de 3 semillas, en %. Evaluaciones `eval-…-d1_lowres_*` en wandb (2026-12-10).
+La detección no falló en ninguna foto.
+
+| Escala de la sonda | EER ArcFace ↓ | EER AdaFace ↓ | Accuracy ArcFace ↑ | Accuracy AdaFace ↑ |
+|---|---:|---:|---:|---:|
+| ×1 (limpio) | 0,91 ± 0,10 | 0,89 ± 0,07 | 99,06 ± 0,06 | 99,19 ± 0,08 |
+| ×0,5 | 0,95 ± 0,07 | 0,90 ± 0,15 | 99,07 ± 0,18 | 99,12 ± 0,08 |
+| ×0,25 | 1,73 ± 0,24 | 1,61 ± 0,14 | 98,45 ± 0,09 | 98,40 ± 0,06 |
+| ×0,125 | 14,77 ± 0,22 | 14,20 ± 1,28 | 85,18 ± 0,14 | 85,85 ± 1,14 |
+
+**No hay una ventaja consistente de AdaFace.** En ×0,125 su media es 0,6 puntos mejor, pero sale de una sola
+semilla (12,73 %); las otras dos (15,10 % y 14,77 %) quedan como ArcFace (14,57–15,00 %).
+
+```bash
+uv run --script scripts/prep_train_data.py lfw --out $FR_DATA/lfw_112_lowres0.125 --lfw $FR_DATA/lfw --det .../det_10g.onnx --scale 0.125
+uv run python scripts/eval_lfw.py --model watch-wizards/face-recognition/mbf-adaface-afin-s0:best \
+    --lfw-store $FR_DATA/lfw_112 --probe-store $FR_DATA/lfw_112_lowres0.125 --degradation lowres:0.125 \
+    --tau <umbral de LFW limpio> --pairs $FR_DATA/pairs.txt
+```
 
 ## Reproducir
 

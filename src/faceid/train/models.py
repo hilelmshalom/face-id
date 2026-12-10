@@ -7,6 +7,9 @@
   apuntado por FR_ARCFACE_TORCH (p. ej. /scratch/hsalomon/fr/insightface/recognition/arcface_torch).
   TODO(P1, AGENTS.md): decidir si se vendorean esos archivos en `src/faceid/train/backbones/` (licencia del código de
   InsightFace [C, verificar]) para no depender de una variable de entorno.
+- `convnext_t`: ConvNeXt-Tiny de torchvision con stem de stride 2 (ver `convnext_tiny_112`).
+- `mbf_attention`, `mbf_aux`, `mbf_gated`: MobileFaceNet con autoatención, decoder de máscara auxiliar o máscara
+  activa (variantes B, C y D del estudio de oclusión, `occlusion_models.py`).
 
 El backbone devuelve el embedding SIN normalizar: la normalización L2 se hace al comparar, y ‖f‖ se
 guarda porque Norm Pooling y el análisis de calidad la usan.
@@ -21,6 +24,7 @@ import torch
 import torch.nn as nn
 
 ARCFACE_TORCH_NAMES = ("mbf", "r18", "r34", "r50", "r100")
+OCCLUSION_MBF_NAMES = ("mbf_attention", "mbf_aux", "mbf_gated")
 
 
 class TinyNet(nn.Module):
@@ -88,7 +92,11 @@ def get_backbone(name: str, emb_dim: int = 512, amp: bool = False, **kw) -> nn.M
     if name in ARCFACE_TORCH_NAMES:
         get_model = _import_arcface_torch()
         return get_model(name, num_features=emb_dim, fp16=bool(amp), **kw)
-    raise ValueError(f"backbone desconocido: {name!r} (opciones: tiny, convnext_t, {', '.join(ARCFACE_TORCH_NAMES)})")
+    if name in OCCLUSION_MBF_NAMES:  # variantes B/C/D del estudio de oclusión (docs/occlusion.md)
+        from .occlusion_models import OcclusionMBF
+        return OcclusionMBF(get_backbone("mbf", emb_dim, amp=amp, **kw), name.removeprefix("mbf_"))
+    raise ValueError(f"backbone desconocido: {name!r} (opciones: tiny, convnext_t, "
+                     f"{', '.join(ARCFACE_TORCH_NAMES + OCCLUSION_MBF_NAMES)})")
 
 
 def count_params(model: nn.Module) -> int:

@@ -86,7 +86,7 @@ def lr_lambda(total_steps: int, warmup_steps: int):
 def _loader(ds: fdata.CropDataset, cfg: Mapping[str, Any], device: torch.device, seed: int):
     t, d, lc = cfg["train"], cfg["data"], cfg["loss"]
     common = dict(num_workers=d.get("num_workers", 0), pin_memory=device.type == "cuda",
-                  persistent_workers=d.get("num_workers", 0) > 0)
+                  persistent_workers=d.get("num_workers", 0) > 0 and not ds.occlusion)
     if lc["kind"] == "triplet":
         sampler = PKSampler(ds.targets, P=lc.get("P", 64), K=lc.get("K", 4), seed=seed)
         return DataLoader(ds, batch_sampler=sampler, **common), sampler
@@ -184,11 +184,27 @@ def fit(cfg: dict[str, Any], run, out_dir: str | Path, resume: bool = True) -> d
         if pk is not None:
             pk.set_epoch(ep)
         t0, n_img = time.time(), 0
-        for x, y in loader:
+        if train_ds.occlusion:
+            train_ds.epoch = ep
+            if loader.generator is not None:  # triplet usa PKSampler (batch_sampler), sin generator
+                loader.generator.manual_seed(seed + ep)
+        for x, y, *masks in loader:
             x, y = x.to(device, non_blocking=True), y.to(device, non_blocking=True)
             with torch.autocast(device_type=device.type, dtype=torch.float16, enabled=use_amp):
-                emb = model(x)
+                mask_logits = None
+                if hasattr(model, "decoder"):
+                    emb, mask_logits = model.features_and_mask(x, auxiliary=True)
+                else:
+                    emb = model(x)
             loss = head.loss(emb.float(), y)  # margen en fp32
+            if mask_logits is not None:
+                if not masks:
+                    raise ValueError("El decoder requiere data.occlusion=true")
+                mask_loss = torch.nn.functional.binary_cross_entropy_with_logits(
+                    mask_logits.float(), masks[0].to(device, dtype=torch.float32))
+                if step % log_every == 0:
+                    run.log({"train/mask_bce": mask_loss.item(), "train/id_loss": loss.item(), "step": step})
+                loss = loss + mask_loss
             opt.zero_grad(set_to_none=True)
             scaler.scale(loss).backward()
             scaler.unscale_(opt)
@@ -208,7 +224,17 @@ def fit(cfg: dict[str, Any], run, out_dir: str | Path, resume: bool = True) -> d
         run.log({"epoch": ep, "train/img_per_s": n_img / max(dt, 1e-9), "train/epoch_min": dt / 60})
 
         # ---- validación por identidad
-        feats = embed(model, val_images, device, flip_tta=cfg.get("eval", {}).get("flip_tta", False))
+        # MBF sin wrapper activa autocast internamente aun en eval(). Seleccionar
+        # los cuatro checkpoints con la misma precisión que load_backbone/LFW.
+        base = getattr(model, "base", model)
+        restore_fp16 = train_ds.occlusion and getattr(base, "fp16", False)
+        if restore_fp16:
+            base.fp16 = False
+        try:
+            feats = embed(model, val_images, device, flip_tta=cfg.get("eval", {}).get("flip_tta", False))
+        finally:
+            if restore_fp16:
+                base.fp16 = True
         s, yv, fv = pair_scores(feats, D["val_pairs"])
         rep = ver.verification_report(s, yv, fars=tuple(cfg.get("eval", {}).get("fars", (1e-3, 1e-2))))
         tracking.log_report(run, "val", rep, epoch=ep)

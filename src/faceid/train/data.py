@@ -136,8 +136,9 @@ class CropDataset(Dataset):
     """Filas `indices` de un CropStore; etiqueta remapeada con `label_map`. Aumento: flip horizontal."""
 
     def __init__(self, store: CropStore, indices: np.ndarray, label_map: Mapping[int, int] | None = None,
-                 flip_p: float = 0.5):
+                 flip_p: float = 0.5, occlusion: bool = False, seed: int = 0):
         self.store, self.indices, self.label_map, self.flip_p = store, np.asarray(indices), label_map, flip_p
+        self.occlusion, self.seed, self.epoch = occlusion, seed, 0
         lab = store.labels[self.indices]
         self.targets = np.array([label_map[int(l)] for l in lab]) if label_map is not None else lab
 
@@ -146,6 +147,10 @@ class CropDataset(Dataset):
 
     def __getitem__(self, k: int):
         img = np.asarray(self.store.images[self.indices[k]])
+        if self.occlusion:
+            from .occlusion import training_crop
+            img, mask = training_crop(img, int(self.indices[k]), self.epoch, self.seed, self.flip_p)
+            return to_tensor(img), int(self.targets[k]), torch.from_numpy(mask[None])
         if self.flip_p and torch.rand(()).item() < self.flip_p:  # torch: cada worker tiene su semilla
             img = img[:, ::-1]
         return to_tensor(img), int(self.targets[k])
@@ -187,7 +192,8 @@ def build(cfg: Mapping[str, Any]) -> dict[str, Any]:
         raise ValueError(f"data.kind desconocido: {d['kind']!r} (synthetic | memmap)")
     tr, va, label_map = split_by_identity(store.labels, d.get("val_frac", 0.02), d.get("split_seed", 0),
                                           d.get("min_val_ids", 20))
-    train_ds = CropDataset(store, tr, label_map, flip_p=d.get("flip_p", 0.5))
+    train_ds = CropDataset(store, tr, label_map, flip_p=d.get("flip_p", 0.5),
+                           occlusion=d.get("occlusion", False), seed=cfg.get("run", {}).get("seed", 0))
     val_pairs = make_pairs(store.labels[va], d.get("val_pairs", 6000), 10, d.get("split_seed", 0))
     return {"store": store, "train_ds": train_ds, "n_classes": len(label_map), "train_idx": tr,
             "val_idx": va, "val_pairs": val_pairs, "label_map": label_map}

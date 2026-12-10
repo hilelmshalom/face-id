@@ -1,0 +1,5 @@
+# Ad · AdaFace (Kim et al., CVPR 2022): margen adaptado a la calidad vía ‖f‖. Defaults del código oficial
+# (m=0,4, h=0,333, s=64, t_alpha=0,01). Lo demás igual que A (mbf_arcface.yaml): comparación controlada. Semillas 0,1,2.
+base: base.yaml
+run: {plan_id: Ad, tags: [Ad, loss, casia]}
+loss: {kind: adaface, s: 64.0, m: 0.4, h: 0.333, t_alpha: 0.01}

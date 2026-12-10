@@ -1,0 +1,53 @@
+# Config base: todas las corridas heredan de acá (clave `base:`) y cambian 2-3 claves.
+# Valores marcados [C] son puntos de partida razonables, no números de un paper: ajustarlos con la 1.ª corrida
+# y dejar el cambio en el commit. Variables controladas del diseño v2: backbone mbf, d=512, 20 épocas.
+run:
+  name: null          # null -> {backbone}-{loss}[-{variant}]-{align}-s{seed}, p. ej. mbf-arcface-m020-afin-s0
+  group: null         # null -> el nombre sin -s{seed}: las 3 semillas se agrupan solas en W&B
+  variant: null       # sufijo que distingue corridas con la misma pérdida (m020, 40ep, digi)
+  plan_id: null       # id de la matriz de experimentos: S, T, A, T2x, Am, D (va como tag)
+  tags: []
+  seed: 0
+  out_root: runs      # <out_root>/<name>/ : ckpt/, config.yaml, wandb_run_id.txt (en el lab: $FR/runs)
+
+data:
+  kind: memmap        # memmap (salida de scripts/align_dataset.py) | synthetic (smoke)
+  root: ${FR_DATA}/casia_112      # se expande con variables de entorno
+  align: afin         # afin = norm_crop (similitud a la plantilla ArcFace); crop = bbox_crop (baseline sin alinear)
+  val_frac: 0.02      # fracción de IDENTIDADES de validación [C]
+  min_val_ids: 20
+  split_seed: 0       # fijo para todas las corridas: preregistrado
+  val_pairs: 6000
+  flip_p: 0.5
+  num_workers: 8
+
+model:
+  backbone: mbf       # tiny | mbf | r18 | r50
+  emb_dim: 512
+
+loss:
+  kind: arcface       # softmax | cosface | arcface | adaface | triplet
+  s: 64.0
+  m: 0.5
+
+train:
+  epochs: 20
+  batch_size: 256     # [C]
+  lr: 0.1             # [C]
+  momentum: 0.9
+  weight_decay: 5.0e-4
+  warmup_epochs: 1
+  grad_clip: 5.0
+  amp: true
+  log_every: 50
+  device: auto
+
+eval:
+  flip_tta: false
+  fars: [1.0e-3, 1.0e-2]
+
+wandb:
+  enabled: true
+  mode: null          # null -> WANDB_MODE o "online"; "offline" en sandbox, luego `wandb sync`
+  job_type: train
+  log_samples: true   # grilla de 32 crops de train (solo fuentes en IMAGE_SOURCES_ALLOWED)

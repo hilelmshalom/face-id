@@ -1,0 +1,9 @@
+# Smoke test del pipeline completo con datos sintéticos (sin caras) y backbone tiny. CPU, < 1 min.
+#   python scripts/train.py --config configs/smoke_synth.yaml --no-wandb
+# Sus números NO van al informe.
+base: base.yaml
+run: {plan_id: smoke, tags: [smoke, synthetic], out_root: outputs/runs}
+data: {kind: synthetic, align: synth, n_ids: 48, per_id: 12, val_frac: 0.25, min_val_ids: 8, val_pairs: 1000, num_workers: 0}
+model: {backbone: tiny}
+loss: {kind: arcface, s: 32.0, m: 0.3}
+train: {epochs: 3, batch_size: 64, lr: 0.05, warmup_epochs: 0, log_every: 5}

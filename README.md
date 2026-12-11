@@ -77,4 +77,67 @@ Si hay un reset (07:30), repetir el mismo `nohup ...`. Al terminar, los archivos
 | 04 | `04_entrenamiento` | ¿Puedo entrenar mi propio modelo y acercarme a ese techo? |
 | 05 | `05_evaluacion_robustez` | ¿Qué tan robusto es ante baja resolución, oclusión y mi webcam? |
 
-Tracking: wandb `watch-wizards/face-id`.
+Tracking en W&B (`watch-wizards`), dos proyectos:
+
+| Proyecto | Qué tiene |
+|---|---|
+| `face-id` | análisis de los notebooks (baseline del 03, control de detección) |
+| `face-recognition` | todas las corridas de entrenamiento y sus evaluaciones (`scripts/launch_lab.sh` y las colas lo fijan) |
+
+## Entrenamiento en el lab
+
+Los notebooks analizan y los scripts entrenan. El código de entrenamiento vive en `src/faceid/train/`
+(índice de módulos en su `__init__.py`), y las configs en `configs/`. En
+[configs/README.md](configs/README.md) está cada config con su `plan_id` de W&B.
+Este pipeline viene del repo `vision-tpf-research-lab`, que queda solo como procedencia de las corridas.
+
+Variables de entorno (en el lab, `$FR/env.sh` las define; ver `.env.example`):
+`FR` (raíz de trabajo en `/scratch`), `FR_DATA` (crops de entrenamiento y LFW) y `FR_ARCFACE_TORCH`.
+Esta última apunta a `recognition/arcface_torch` de un clon de
+[InsightFace](https://github.com/deepinsight/insightface) en el commit `c6c3af7`, de donde salen MobileFaceNet e IResNet.
+
+1. **Datos** (una vez, en GPU, con su propio entorno de uv):
+   `uv run --script scripts/prep_train_data.py casia|lfw|lfw-pares ...` (uso completo en el docstring).
+   Deja crops 112×112 alineados en formato memmap. El subset de MS1MV2 se arma con `scripts/wds_to_folders.py`.
+2. **Entrenar:** `bash scripts/launch_lab.sh configs/mbf_arcface.yaml run.seed=1` lanza una corrida desacoplada
+   (chequea la GPU, `nohup setsid`, retoma desde `last.pt` tras el reset de las 07:30), y
+   `scripts/cola_lab.sh` encola varias. El estudio de oclusión tiene su propia cola, `scripts/cola_oclusion.sh`
+   (ver [docs/occlusion.md](docs/occlusion.md)).
+3. **Evaluar en LFW:** `uv run python scripts/eval_lfw.py --model watch-wizards/face-recognition/<corrida>:best ...`.
+   La oclusión se evalúa con `scripts/eval_occlusion.py` y se resume con `scripts/report_occlusion.py`.
+4. **Analizar:** el notebook 04 lee las corridas desde W&B. Resultados de pérdidas en
+   [docs/resultados_perdidas.md](docs/resultados_perdidas.md).
+
+Prueba local sin GPU ni W&B:
+`uv run python scripts/train.py --config configs/smoke_synth.yaml --no-wandb --fresh`.
+
+### Dos preprocesados de LFW
+
+El 03 (baseline `w600k_r50`) y el pipeline de entrenamiento **no** recortan LFW igual:
+
+| | Notebooks 02/03 (`faceid.preprocess`) | Entrenamiento y `eval_lfw.py` (`prep_train_data.py`) |
+|---|---|---|
+| Detector | SCRFD `det_10g`, entrada 640 | SCRFD `det_10g`, entrada 320 |
+| Umbral | 0,5 (reintento con 0,2) | 0,3 |
+| Varias caras | la más cercana al centro | argmax(área − 2·distancia² al centro) |
+| Sin cara | recorte central, nunca descarta | la foto no entra y se excluyen sus pares |
+
+Por eso el baseline del 03 y los modelos entrenados no comparten el preprocesado. La diferencia entre ellos mezcla
+modelo, datos, receta **y** recorte. La decisión fue documentarlo y no unificarlo, porque unificar implica
+regenerar los crops y repetir las corridas.
+
+## Tests
+
+```bash
+uv run pytest -q
+```
+
+Corren en CPU con datos sintéticos y sin W&B. Cubren configs (las carga todas), split, pares, pérdida inicial
+de ArcFace, smoke de entrenamiento, oclusión, evaluación de oclusión y armado del store.
+Los 4 tests con MobileFaceNet real se saltean si no está `FR_ARCFACE_TORCH`.
+
+### Duplicados conocidos
+
+`faceid/evaluate.py` ↔ `faceid/train/verification.py` y `faceid/align.py` ↔ `faceid/train/align.py` hacen lo mismo.
+Los primeros los usan los notebooks 01–03, ya cerrados, y los segundos el entrenamiento. No se unificaron para no
+cambiar código de notebooks terminados.

@@ -7,6 +7,9 @@
   apuntado por FR_ARCFACE_TORCH (p. ej. /scratch/hsalomon/fr/insightface/recognition/arcface_torch).
   TODO(P1, AGENTS.md): decidir si se vendorean esos archivos en `src/faceid/train/backbones/` (licencia del código de
   InsightFace [C, verificar]) para no depender de una variable de entorno.
+- `convnext_t`: ConvNeXt-Tiny de torchvision con stem de stride 2 (ver `convnext_tiny_112`).
+- `mbf_attention`, `mbf_aux`, `mbf_gated`: MobileFaceNet con autoatención, decoder de máscara auxiliar o máscara
+  activa (variantes B, C y D del estudio de oclusión, `occlusion_models.py`).
 
 El backbone devuelve el embedding SIN normalizar: la normalización L2 se hace al comparar, y ‖f‖ se
 guarda porque Norm Pooling y el análisis de calidad la usan.
@@ -21,6 +24,7 @@ import torch
 import torch.nn as nn
 
 ARCFACE_TORCH_NAMES = ("mbf", "r18", "r34", "r50", "r100")
+OCCLUSION_MBF_NAMES = ("mbf_attention", "mbf_aux", "mbf_gated")
 
 
 class TinyNet(nn.Module):
@@ -39,6 +43,22 @@ class TinyNet(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         return self.bn(self.fc(self.pool(self.body(x)).flatten(1)))
+
+
+def convnext_tiny_112(emb_dim: int = 512) -> nn.Module:
+    """ConvNeXt-Tiny de torchvision (sin pesos preentrenados) adaptada a caras de 112x112.
+
+    El stem original (patchify 4x4, stride 4) deja 3x3 al final con 112 px. Con stride 2 las etapas quedan en
+    56 -> 28 -> 14 -> 7, la misma grilla final que las IResNet de InsightFace (y el costo de ConvNeXt-T a 224 px).
+    Cabeza de embedding como arcface_torch: pooling global -> LayerNorm -> Linear(768, d) -> BatchNorm1d.
+    """
+    from torchvision.models import convnext_tiny
+
+    m = convnext_tiny()
+    m.features[0][0] = nn.Conv2d(3, 96, kernel_size=4, stride=2, padding=1)
+    m.classifier[2] = nn.Linear(768, emb_dim)
+    m.classifier.append(nn.BatchNorm1d(emb_dim))
+    return m
 
 
 def _import_arcface_torch():
@@ -67,10 +87,16 @@ def get_backbone(name: str, emb_dim: int = 512, amp: bool = False, **kw) -> nn.M
     name = name.lower()
     if name == "tiny":
         return TinyNet(emb_dim, **kw)
+    if name == "convnext_t":
+        return convnext_tiny_112(emb_dim)
     if name in ARCFACE_TORCH_NAMES:
         get_model = _import_arcface_torch()
         return get_model(name, num_features=emb_dim, fp16=bool(amp), **kw)
-    raise ValueError(f"backbone desconocido: {name!r} (opciones: tiny, {', '.join(ARCFACE_TORCH_NAMES)})")
+    if name in OCCLUSION_MBF_NAMES:  # variantes B/C/D del estudio de oclusión (docs/occlusion.md)
+        from .occlusion_models import OcclusionMBF
+        return OcclusionMBF(get_backbone("mbf", emb_dim, amp=amp, **kw), name.removeprefix("mbf_"))
+    raise ValueError(f"backbone desconocido: {name!r} (opciones: tiny, convnext_t, "
+                     f"{', '.join(ARCFACE_TORCH_NAMES + OCCLUSION_MBF_NAMES)})")
 
 
 def count_params(model: nn.Module) -> int:

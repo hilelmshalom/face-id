@@ -31,17 +31,17 @@ ts() { date '+%F %H:%M'; }
 echo "$(ts) COLA_INICIO commit $(git rev-parse --short HEAD) $(git diff --quiet && echo limpio || echo SUCIO) en $(hostname)"
 
 for item in "${COLA[@]}"; do
-  read -r CFG SEED <<< "$item"
-  OUT=$("$PY" scripts/train.py --config "$CFG" "$SEED" "run.out_root=$FR/runs" --print-out-dir)
+  read -ra ARGS <<< "$item"; CFG=${ARGS[0]}; OVR=("${ARGS[@]:1}")   # "config override1 override2 ..."
+  OUT=$("$PY" scripts/train.py --config "$CFG" "${OVR[@]}" "run.out_root=$FR/runs" --print-out-dir)
   if [ -z "$OUT" ] || [ "${OUT:0:1}" != "/" ]; then
-    echo "$(ts) ABORTO: no se pudo resolver el out_dir de '$CFG $SEED' (salida: '$OUT')"; exit 5
+    echo "$(ts) ABORTO: no se pudo resolver el out_dir de '$item' (salida: '$OUT')"; exit 5
   fi
   NAME=$(basename "$OUT")
   if [ "$(cat "$OUT/exit_code" 2>/dev/null)" = "0" ]; then
     echo "$(ts) SALTEO $NAME (ya terminó)"; continue
   fi
   while true; do
-    MSG=$(bash scripts/launch_lab.sh "$CFG" "$SEED" 2>&1); RC=$?
+    MSG=$(bash scripts/launch_lab.sh "$CFG" "${OVR[@]}" 2>&1); RC=$?
     echo "$MSG" | tail -n 2
     if [ $RC -eq 0 ]; then break; fi
     if echo "$MSG" | grep -q "ya está corriendo"; then break; fi   # la cola se relanzó con la corrida viva

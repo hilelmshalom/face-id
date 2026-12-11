@@ -86,7 +86,7 @@ def lr_lambda(total_steps: int, warmup_steps: int):
 def _loader(ds: fdata.CropDataset, cfg: Mapping[str, Any], device: torch.device, seed: int):
     t, d, lc = cfg["train"], cfg["data"], cfg["loss"]
     common = dict(num_workers=d.get("num_workers", 0), pin_memory=device.type == "cuda",
-                  persistent_workers=d.get("num_workers", 0) > 0)
+                  persistent_workers=d.get("num_workers", 0) > 0 and not ds.occlusion)
     if lc["kind"] == "triplet":
         sampler = PKSampler(ds.targets, P=lc.get("P", 64), K=lc.get("K", 4), seed=seed)
         return DataLoader(ds, batch_sampler=sampler, **common), sampler
@@ -97,7 +97,7 @@ def _loader(ds: fdata.CropDataset, cfg: Mapping[str, Any], device: torch.device,
 def _head_kwargs(lc: Mapping[str, Any]) -> dict[str, Any]:
     if lc["kind"] == "triplet":
         return {"margin": lc.get("margin", 0.2)}
-    return {k: lc[k] for k in ("s", "m", "h", "t_alpha") if lc.get(k) is not None}
+    return {k: lc[k] for k in ("s", "m", "h", "t_alpha", "l_a", "u_a", "l_m", "u_m", "lambda_g") if lc.get(k) is not None}
 
 
 # ----------------------------------------------------------------------------- checkpoints
@@ -135,7 +135,10 @@ def fit(cfg: dict[str, Any], run, out_dir: str | Path, resume: bool = True) -> d
     head = build_head(lc["kind"], emb_dim=cfg["model"].get("emb_dim", 512), n_classes=D["n_classes"],
                       **_head_kwargs(lc)).to(device)
     params = list(model.parameters()) + list(head.parameters())  # la cabeza también aprende
-    opt = torch.optim.SGD(params, lr=t["lr"], momentum=t.get("momentum", 0.9), weight_decay=t.get("weight_decay", 5e-4))
+    if t.get("optimizer", "sgd") == "adamw":  # ConvNeXt se entrena con AdamW: con SGD lr=0,1 y LayerNorm suele divergir
+        opt = torch.optim.AdamW(params, lr=t["lr"], weight_decay=t.get("weight_decay", 0.05))
+    else:
+        opt = torch.optim.SGD(params, lr=t["lr"], momentum=t.get("momentum", 0.9), weight_decay=t.get("weight_decay", 5e-4))
     steps_per_epoch = len(loader)
     total = t["epochs"] * steps_per_epoch
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lr_lambda(total, int(t.get("warmup_epochs", 1) * steps_per_epoch)))
@@ -172,16 +175,36 @@ def fit(cfg: dict[str, Any], run, out_dir: str | Path, resume: bool = True) -> d
     # ---- loop
     log_every = int(t.get("log_every", 50))
     clip = float(t.get("grad_clip", 5.0))
+    warm = int(t.get("margin_warmup_epochs", 0))
     for ep in range(start_epoch, t["epochs"]):
         model.train(); head.train()
+        if warm:  # m sube lineal de 0 al de la config en `warm` épocas: ConvNeXt no aprende con m=0,5 desde el inicio
+            head.set_margin(lc["m"] * min(1.0, ep / warm))
+            run.log({"epoch": ep, "train/margin": head.m})
         if pk is not None:
             pk.set_epoch(ep)
         t0, n_img = time.time(), 0
-        for x, y in loader:
+        if train_ds.occlusion:
+            train_ds.epoch = ep
+            if loader.generator is not None:  # triplet usa PKSampler (batch_sampler), sin generator
+                loader.generator.manual_seed(seed + ep)
+        for x, y, *masks in loader:
             x, y = x.to(device, non_blocking=True), y.to(device, non_blocking=True)
             with torch.autocast(device_type=device.type, dtype=torch.float16, enabled=use_amp):
-                emb = model(x)
+                mask_logits = None
+                if hasattr(model, "decoder"):
+                    emb, mask_logits = model.features_and_mask(x, auxiliary=True)
+                else:
+                    emb = model(x)
             loss = head.loss(emb.float(), y)  # margen en fp32
+            if mask_logits is not None:
+                if not masks:
+                    raise ValueError("El decoder requiere data.occlusion=true")
+                mask_loss = torch.nn.functional.binary_cross_entropy_with_logits(
+                    mask_logits.float(), masks[0].to(device, dtype=torch.float32))
+                if step % log_every == 0:
+                    run.log({"train/mask_bce": mask_loss.item(), "train/id_loss": loss.item(), "step": step})
+                loss = loss + mask_loss
             opt.zero_grad(set_to_none=True)
             scaler.scale(loss).backward()
             scaler.unscale_(opt)
@@ -201,7 +224,17 @@ def fit(cfg: dict[str, Any], run, out_dir: str | Path, resume: bool = True) -> d
         run.log({"epoch": ep, "train/img_per_s": n_img / max(dt, 1e-9), "train/epoch_min": dt / 60})
 
         # ---- validación por identidad
-        feats = embed(model, val_images, device, flip_tta=cfg.get("eval", {}).get("flip_tta", False))
+        # MBF sin wrapper activa autocast internamente aun en eval(). Seleccionar
+        # los cuatro checkpoints con la misma precisión que load_backbone/LFW.
+        base = getattr(model, "base", model)
+        restore_fp16 = train_ds.occlusion and getattr(base, "fp16", False)
+        if restore_fp16:
+            base.fp16 = False
+        try:
+            feats = embed(model, val_images, device, flip_tta=cfg.get("eval", {}).get("flip_tta", False))
+        finally:
+            if restore_fp16:
+                base.fp16 = True
         s, yv, fv = pair_scores(feats, D["val_pairs"])
         rep = ver.verification_report(s, yv, fars=tuple(cfg.get("eval", {}).get("fars", (1e-3, 1e-2))))
         tracking.log_report(run, "val", rep, epoch=ep)

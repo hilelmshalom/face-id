@@ -1,7 +1,7 @@
 """Datos: crops alineados 112x112 guardados como memmap uint8, split por identidad y pares de validación.
 
 Intuición del formato: decodificar ~500K JPEG por época deja a la 4090 esperando al dataloader
-(lab_gpu14.md, "GPU al 30–50%"). Por eso `scripts/align_dataset.py` detecta, alinea y escribe UNA vez
+(lab_gpu14.md, "GPU al 30–50%"). Por eso `scripts/prep_train_data.py` detecta, alinea y escribe UNA vez
 todos los crops en un arreglo `images.u8` (N, 112, 112, 3) RGB; después leer una imagen es indexar memoria.
 
 Formato de una carpeta de datos (`data.root`):
@@ -65,7 +65,7 @@ class CropStore:
 
 
 def create_store(root: str | Path, n: int, image_size: int = 112) -> np.memmap:
-    """Memmap escribible para `align_dataset.py`. Al terminar, llamar a `finalize_store`."""
+    """Memmap escribible (lo usa `scripts/wds_to_folders.py --store`). Al terminar, llamar a `finalize_store`."""
     root = Path(root)
     root.mkdir(parents=True, exist_ok=True)
     return np.memmap(root / "images.u8", dtype=np.uint8, mode="w+", shape=(n, image_size, image_size, 3))
@@ -136,8 +136,9 @@ class CropDataset(Dataset):
     """Filas `indices` de un CropStore; etiqueta remapeada con `label_map`. Aumento: flip horizontal."""
 
     def __init__(self, store: CropStore, indices: np.ndarray, label_map: Mapping[int, int] | None = None,
-                 flip_p: float = 0.5):
+                 flip_p: float = 0.5, occlusion: bool = False, seed: int = 0):
         self.store, self.indices, self.label_map, self.flip_p = store, np.asarray(indices), label_map, flip_p
+        self.occlusion, self.seed, self.epoch = occlusion, seed, 0
         lab = store.labels[self.indices]
         self.targets = np.array([label_map[int(l)] for l in lab]) if label_map is not None else lab
 
@@ -146,6 +147,10 @@ class CropDataset(Dataset):
 
     def __getitem__(self, k: int):
         img = np.asarray(self.store.images[self.indices[k]])
+        if self.occlusion:
+            from .occlusion import training_crop
+            img, mask = training_crop(img, int(self.indices[k]), self.epoch, self.seed, self.flip_p)
+            return to_tensor(img), int(self.targets[k]), torch.from_numpy(mask[None])
         if self.flip_p and torch.rand(()).item() < self.flip_p:  # torch: cada worker tiene su semilla
             img = img[:, ::-1]
         return to_tensor(img), int(self.targets[k])
@@ -187,7 +192,8 @@ def build(cfg: Mapping[str, Any]) -> dict[str, Any]:
         raise ValueError(f"data.kind desconocido: {d['kind']!r} (synthetic | memmap)")
     tr, va, label_map = split_by_identity(store.labels, d.get("val_frac", 0.02), d.get("split_seed", 0),
                                           d.get("min_val_ids", 20))
-    train_ds = CropDataset(store, tr, label_map, flip_p=d.get("flip_p", 0.5))
+    train_ds = CropDataset(store, tr, label_map, flip_p=d.get("flip_p", 0.5),
+                           occlusion=d.get("occlusion", False), seed=cfg.get("run", {}).get("seed", 0))
     val_pairs = make_pairs(store.labels[va], d.get("val_pairs", 6000), 10, d.get("split_seed", 0))
     return {"store": store, "train_ds": train_ds, "n_classes": len(label_map), "train_idx": tr,
             "val_idx": va, "val_pairs": val_pairs, "label_map": label_map}

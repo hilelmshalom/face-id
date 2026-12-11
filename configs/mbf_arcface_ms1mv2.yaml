@@ -1,0 +1,6 @@
+# M · igual que A (mbf_arcface) cambiando solo el dataset: subset de MS1MV2 del tamaño de CASIA.
+# ms1mv2 NO está en IMAGE_SOURCES_ALLOWED: MS-Celeb-1M fue retirado, no se suben imágenes a W&B.
+base: mbf_arcface.yaml
+run: {plan_id: M, tags: [M, ms1mv2], variant: ms1mv2}
+data: {root: "${FR_DATA}/ms1mv2_112"}
+wandb: {log_samples: false}

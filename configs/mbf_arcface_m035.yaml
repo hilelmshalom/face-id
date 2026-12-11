@@ -1,0 +1,4 @@
+# Am · ablación del margen (H2): ArcFace m=0,35, semilla 0
+base: mbf_arcface.yaml
+run: {plan_id: Am, tags: [Am, casia], variant: m035}
+loss: {m: 0.35}

@@ -1,0 +1,4 @@
+# LxC-T · Triplet semi-hard (P×K=64×4) con IResNet-18
+base: mbf_triplet.yaml
+run: {plan_id: LxC-T, tags: [loss, capacity, casia]}
+model: {backbone: r18}

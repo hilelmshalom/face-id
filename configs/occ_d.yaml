@@ -1,0 +1,3 @@
+base: occ_a.yaml
+run: {plan_id: OCC-D, variant: occ-d, tags: [occlusion, casia]}
+model: {backbone: mbf_gated}

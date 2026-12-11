@@ -35,7 +35,7 @@ from faceid.train import verification as ver  # noqa: E402
 def rows_for_pairs(store: fdata.CropStore, pairs) -> tuple[np.ndarray, np.ndarray]:
     """Mapea las rutas de pairs.txt a filas del store (paths.txt). Pares con una cara no detectada -> -1."""
     if store.paths is None:
-        raise SystemExit("el store de LFW necesita paths.txt (scripts/align_dataset.py --layout lfw)")
+        raise SystemExit("el store de LFW necesita paths.txt (scripts/prep_train_data.py lfw)")
     pos = {p: i for i, p in enumerate(store.paths)}
     a = np.array([pos.get(p[0], -1) for p in pairs])
     b = np.array([pos.get(p[1], -1) for p in pairs])

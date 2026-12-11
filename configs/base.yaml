@@ -11,7 +11,7 @@ run:
   out_root: runs      # <out_root>/<name>/ : ckpt/, config.yaml, wandb_run_id.txt (en el lab: $FR/runs)
 
 data:
-  kind: memmap        # memmap (salida de scripts/align_dataset.py) | synthetic (smoke)
+  kind: memmap        # memmap (salida de scripts/prep_train_data.py) | synthetic (smoke)
   root: ${FR_DATA}/casia_112      # se expande con variables de entorno
   align: afin         # afin = norm_crop (similitud a la plantilla ArcFace); crop = bbox_crop (baseline sin alinear)
   val_frac: 0.02      # fracción de IDENTIDADES de validación [C]
@@ -26,7 +26,7 @@ model:
   emb_dim: 512
 
 loss:
-  kind: arcface       # softmax | cosface | arcface | adaface | triplet
+  kind: arcface       # softmax | cosface | arcface | adaface | magface | triplet
   s: 64.0
   m: 0.5
 

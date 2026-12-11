@@ -28,6 +28,7 @@ dev = [
     "nbstripout",
     "ruff",
     "ipywidgets>=8.1.9",
+    "pytest>=9.2.0",
 ]
 
 [build-system]

@@ -87,7 +87,7 @@ def benchmark(model, crop, device):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--model", required=True)
-    p.add_argument("--lfw-v0", required=True, type=Path, help="lfw_eval.npz del piloto, BGR")
+    p.add_argument("--lfw-v0", required=True, type=Path, help="lfw_eval.npz: el del piloto v0 (BGR) o el de prep_train_data.py lfw-pares (RGB)")
     p.add_argument("--out-dir", type=Path, required=True)
     p.add_argument("--no-wandb", action="store_true")
     p.add_argument("--device", default="auto")

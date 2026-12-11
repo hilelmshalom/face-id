@@ -7,9 +7,9 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import wds_to_folders as w  # noqa: E402
+import wds_to_folders as w
 
-from faceid.train.data import CropStore  # noqa: E402
+from faceid.train.data import CropStore
 
 
 def test_subset(tmp_path):

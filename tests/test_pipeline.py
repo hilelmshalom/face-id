@@ -58,9 +58,9 @@ def test_arcface_initial_loss_matches_formula():
 def test_train_smoke(tmp_path):
     out = tmp_path / "run"
     r = subprocess.run([sys.executable, str(ROOT / "scripts/train.py"), "--config", str(ROOT / "configs/smoke_synth.yaml"),
-                        "--no-wandb", "--out-dir", str(out), "train.epochs=1"], capture_output=True, text=True, timeout=600)
+                        "--no-wandb", "--out-dir", str(out), "train.epochs=1"], capture_output=True, text=True, timeout=600, check=False)
     assert r.returncode == 0, r.stderr[-2000:]
     assert (out / "ckpt" / "best.pt").exists() and (out / "ckpt" / "last.pt").exists()
     from faceid.train.models import load_backbone
-    model, cfg = load_backbone(out / "ckpt" / "best.pt")
+    model, _ = load_backbone(out / "ckpt" / "best.pt")
     assert model(torch.randn(2, 3, 112, 112)).shape == (2, 512)

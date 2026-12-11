@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 import eval_occlusion
 import report_occlusion
+
 from faceid.train.models import TinyNet
 from faceid.train.verification import far_frr_at
 

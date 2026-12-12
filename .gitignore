@@ -19,3 +19,8 @@ service-account*.json
 logs/
 runs/
 outputs/
+
+# Figuras exportadas del notebook 06 (se regeneran)
+notebooks/figs/
+notebooks/figs_claro/
+notebooks/figs_poster/

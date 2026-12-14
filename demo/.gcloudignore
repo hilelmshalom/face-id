@@ -1,0 +1,10 @@
+*
+!Dockerfile
+!nube.py
+!static/
+static/*
+!static/alta.html
+!static/estilo.css
+!static/app.js
+!static/marca.svg
+!static/*.woff2

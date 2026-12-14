@@ -237,6 +237,14 @@ La oclusión es un rectángulo gris, más simple que un barbijo o una mano. Tres
 
 El código, las configuraciones y las corridas están versionados. Las redes base provienen de InsightFace; las cabezas de pérdida, la alineación y las métricas parten de una implementación previa que se adaptó y se verificó con pruebas.
 
+% Datos: notebooks/curiosidad_kirchner.ipynb. Si el paper pasa de 8 páginas, es lo primero que sale.
+\appendix[¿Depende la alineación de la mirada?]
+La plantilla de alineación supone una geometría facial promedio, y cabe preguntarse si perjudica a quienes se apartan de ella. Como caso de estudio se tomaron las 26 fotos casi frontales de una figura pública de LFW con estrabismo y se las comparó con las de otras 104 personas, una por persona. Se midió la distancia entre cada punto detectado y su lugar en la plantilla, después de alinear.
+
+En los ojos, la mediana fue de 1,36 y 1,65~px, contra 1,58 y 1,56~px en el resto: no hay un desvío apreciable. Es esperable, porque el detector ubica el centro del ojo y no la pupila. La nariz y la boca se apartaron algo más que la mediana del resto, aunque dentro de su rango habitual (percentiles 10 a 90), y nada permite vincularlo con la mirada.
+
+Es un solo caso y mide la alineación, no la verificación, así que no permite generalizar. Queda por evaluar qué ocurre con asimetrías que sí podrían desplazar los puntos, como una parálisis facial, y si el error de verificación se reparte de forma pareja entre las personas.
+
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
 \end{document}

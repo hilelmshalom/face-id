@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>En vivo · Watch Wizards</title><link rel="icon" href="/marca.svg"><link rel="stylesheet" href="/estilo.css"><script src="/app.js" defer></script>
+</head>
+<body data-puesto="vivo">
+<header><a class="marca" href="/"><img src="/marca.svg" alt=""><span>Watch <b>Wizards</b></span></a><nav aria-label="Puestos"><a href="/" aria-current="page">En vivo</a><a href="/alta">Alta</a></nav></header>
+<main>
+  <div class="titulo"><div><p class="meta">Face ID / MobileFaceNet · <span id="activo">ArcFace</span></p><h1>Reconocimiento en vivo</h1></div><button id="pantalla" class="secundario">Pantalla completa</button></div>
+  <section class="visor" aria-label="Reconocimiento por cámara">
+    <canvas id="resultado" hidden></canvas>
+    <div class="espera" id="espera">
+      <div class="presentacion"><p class="nombre">Watch<br>Wizards</p><p class="lema">Magia oscura computacional bajo escrutinio.</p><h2>Cámara en pausa</h2><p>Apuntá hacia la zona de participantes.</p><button id="activar">Activar cámara</button></div>
+      <div class="portada" aria-hidden="true"><svg viewBox="544 0 400 300" preserveAspectRatio="xMaxYMin meet">
+        <defs><pattern id="reticula" x="552" y="16" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M11 16H21M16 11V21" stroke="#06b6d4" stroke-width="2"/></pattern></defs>
+        <rect x="544" y="-32" width="208" height="316" rx="12" fill="#6b21a8"/><rect x="552" y="16" width="192" height="256" fill="url(#reticula)"/>
+        <rect x="768" y="-16" width="168" height="112" rx="12" fill="#06b6d4"/><rect x="768" y="112" width="120" height="152" rx="12" fill="#c084fc"/><rect x="904" y="224" width="40" height="40" rx="4" fill="#fbbf24"/>
+      </svg></div>
+    </div>
+  </section>
+  <div class="barra"><div><span class="punto"></span> Coincidencia <span class="punto impostor"></span> Sin coincidencia</div><button id="pausar" class="secundario" hidden>Pausar cámara</button></div>
+  <p class="mensaje" id="mensaje" role="status"></p>
+  <details id="comparacion"><summary>Modelo, umbral y comparación</summary>
+    <div class="gestionar">
+      <label>Modelo <select id="modelo"></select></label>
+      <label>Umbral <select id="perfil"></select></label>
+      <button id="aplicar" class="secundario" disabled>Aplicar</button>
+      <label>Comparar con <select id="referencia"><option value="">Mejor candidato</option></select></label>
+    </div>
+    <p>Flexible baja el umbral. Acepta más coincidencias y también puede asignar más apodos incorrectos.</p>
+    <p id="lectura">Activá la cámara para comparar cada cara con su referencia.</p>
+    <div id="mediciones"></div>
+  </details>
+  <details id="admin"><summary>Administrar tanda</summary>
+    <div class="gestionar"><label>Apodos activos <select id="apodos"></select></label><button id="borrar" class="secundario">Borrar apodo</button><button id="vaciar" class="secundario">Vaciar tanda</button></div>
+  </details>
+</main>
+</body></html>

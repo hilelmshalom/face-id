@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alta · Watch Wizards</title><link rel="icon" href="/marca.svg"><link rel="stylesheet" href="/estilo.css"><script src="/app.js" defer></script>
+</head>
+<body data-puesto="alta">
+<header><span class="marca"><img src="/marca.svg" alt=""><span>Watch <b>Wizards</b></span></span><nav aria-label="Puestos"><a href="/" id="volver">En vivo</a><a href="/alta" aria-current="page">Alta</a></nav></header>
+<main class="registro">
+  <p class="meta">Face ID / participantes</p><h1>Sumate a la demo</h1>
+  <form id="formulario" autocomplete="off">
+    <label for="apodo">Tu apodo</label><input id="apodo" name="apodo" placeholder="Elegí cómo aparecer en pantalla" maxlength="24" required>
+    <!-- transferencia -->
+    <p>Tu apodo aparecerá sobre tu cara en la pantalla del evento. Usamos una foto para calcular tu vector facial y descartamos la foto. El apodo y el vector quedan en la notebook hasta el cierre de la tanda. Podés pedirle al operador que los borre antes.</p>
+    <label class="check"><input type="checkbox" id="acepto" required> Acepto participar y mostrar mi apodo.</label>
+    <video id="videoAlta" playsinline muted hidden></video>
+    <button id="continuar">Activar cámara frontal</button><button id="cancelar" type="button" class="secundario" hidden>Cancelar</button>
+  </form>
+  <div id="exito" hidden><span class="punto"></span><h2>Alta confirmada</h2><p id="invitacion"></p><button id="siguiente">Siguiente participante</button></div>
+  <p class="mensaje" id="mensaje" role="status"></p>
+</main>
+</body></html>

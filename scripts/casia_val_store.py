@@ -6,6 +6,7 @@ Usa las identidades de validación del entrenamiento (configs/base.yaml) y sus 3
 impostores sorteados (semilla 0) como pedía docs/diseno_experimentos.md: con los 3.000 de val/, FAR=1e-3 son 3 pares.
 """
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -30,7 +31,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--out", type=Path, required=True)
     a = ap.parse_args()
-    D = data.build(config.load_config(ROOT / "configs/base.yaml"))
+    cfg = config.load_config(ROOT / "configs/base.yaml")
+    cfg["data"]["root"] = os.path.expandvars(cfg["data"]["root"])
+    D = data.build(cfg)
     va, y = D["val_idx"], D["store"].labels[D["val_idx"]]
     g = D["val_pairs"][D["val_pairs"][:, 2] == 1][:, :2]
     i = impostores(y, N_IMPOSTORES)

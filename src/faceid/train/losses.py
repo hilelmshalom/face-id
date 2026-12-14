@@ -88,6 +88,41 @@ class MarginHead(nn.Module):
         return F.cross_entropy(self(emb, labels), labels)
 
 
+def cos_margin(cos_y: torch.Tensor, m: torch.Tensor) -> torch.Tensor:
+    """cos(θ + m) con un margen por muestra; si θ + m > π usa el mismo reemplazo monótono que ArcFace."""
+    sin_y = torch.sqrt((1.0 - cos_y * cos_y).clamp_min(1e-7))
+    phi = cos_y * torch.cos(m) - sin_y * torch.sin(m)
+    return torch.where(cos_y > torch.cos(math.pi - m), phi, cos_y - torch.sin(math.pi - m) * m)
+
+
+class OccArcFaceHead(MarginHead):
+    """ArcFace con margen según la oclusión (docs/margen_oclusion.md): m(o) = m · max(0, 1 - o/o_max).
+
+    o es la fracción de la cara tapada, conocida porque la oclusión es sintética. Sin tapar, es ArcFace(m); desde
+    o_max no hay margen: no se exige separar por un ángulo extra una cara a la que le falta información.
+    """
+
+    def __init__(self, emb_dim: int, n_classes: int, s: float = 64.0, m: float = 0.5, o_max: float = 0.4):
+        super().__init__(emb_dim, n_classes, "arcface", s=s, m=m)
+        self.o_max = float(o_max)
+        self.last_stats: dict = {}
+
+    def forward(self, emb: torch.Tensor, labels: torch.Tensor | None = None,
+                occ: torch.Tensor | None = None) -> torch.Tensor:
+        cos = self.cosine(emb)
+        if labels is None:
+            return self.s * cos
+        if occ is None:
+            raise ValueError("arcface_occ requiere la fracción tapada de cada foto (data.occlusion=true)")
+        m = self.m * (1 - occ.float() / self.o_max).clamp_min(0)
+        self.last_stats = {"occ/margin_mean": float(m.mean())}
+        target = cos_margin(cos.gather(1, labels[:, None]).squeeze(1), m)
+        return self.s * cos.scatter(1, labels[:, None], target[:, None])
+
+    def loss(self, emb: torch.Tensor, labels: torch.Tensor, occ: torch.Tensor | None = None) -> torch.Tensor:
+        return F.cross_entropy(self(emb, labels, occ), labels)
+
+
 class AdaFaceHead(MarginHead):
     """AdaFace (Kim et al., CVPR 2022): el margen depende de la calidad, estimada con la norma ‖f‖.
 
@@ -199,10 +234,7 @@ class MagFaceHead(MarginHead):
         if labels is None:
             return self.s * cos
         _, m = self.norm_margin(emb)
-        cos_y = cos.gather(1, labels[:, None]).squeeze(1)
-        sin_y = torch.sqrt((1.0 - cos_y * cos_y).clamp_min(1e-7))
-        phi = cos_y * torch.cos(m) - sin_y * torch.sin(m)               # cos(θ + m(a))
-        phi = torch.where(cos_y > torch.cos(math.pi - m), phi, cos_y - torch.sin(math.pi - m) * m)  # como ArcFace
+        phi = cos_margin(cos.gather(1, labels[:, None]).squeeze(1), m)  # cos(θ + m(a))
         return self.s * cos.scatter(1, labels[:, None], phi[:, None])
 
     def loss(self, emb: torch.Tensor, labels: torch.Tensor) -> torch.Tensor:
@@ -216,7 +248,9 @@ def build_head(kind: str, emb_dim: int = 512, n_classes: int | None = None, **kw
     if kind.lower() == "triplet":
         return TripletHead(**kw)
     if n_classes is None:
-        raise ValueError("n_classes es obligatorio para softmax/cosface/arcface/adaface/magface")
+        raise ValueError("n_classes es obligatorio para softmax/cosface/arcface/arcface_occ/adaface/magface")
+    if kind.lower() == "arcface_occ":
+        return OccArcFaceHead(emb_dim, n_classes, **kw)
     if kind.lower() == "adaface":
         return AdaFaceHead(emb_dim, n_classes, **kw)
     if kind.lower() == "magface":
@@ -309,6 +343,18 @@ def selftest():
     h1, h2 = build_head("arcface", d, C, m=0.5), build_head("arcface", d, C, m=0.2)
     h2.weight.data.copy_(h1.weight.data); h1.set_margin(0.2)
     assert torch.allclose(h1(emb, y), h2(emb, y))
+    # ArcFace según oclusión: o=0 es ArcFace(m), o=o_max/2 es ArcFace(m/2) y o>=o_max no tiene margen
+    occ = build_head("arcface_occ", d, C)
+    for o, m in ((0.0, 0.5), (0.2, 0.25), (0.4, 0.0), (0.45, 0.0)):
+        ref = build_head("arcface", d, C, m=m)
+        ref.weight.data.copy_(occ.weight.data)
+        assert torch.allclose(occ(emb, y, torch.full((B,), o)), ref(emb, y), atol=1e-3), o
+    try:
+        occ.loss(emb, y)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("arcface_occ sin fracción tapada tiene que fallar")
     # pérdida inicial (W y emb aleatorios): cos θ_j ~ N(0, 1/d), θ_y ≈ π/2
     #   logit target ≈ s·cos(π/2 + m) = -s·sin(m)
     #   logsumexp(resto) ≈ log C + (s²/d)/2      (E[e^X] = e^{σ²/2})

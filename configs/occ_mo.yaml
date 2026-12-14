@@ -1,0 +1,4 @@
+# Mo · margen según la fracción tapada: m(o) = 0,5 · max(0, 1 - o/0,4) (docs/margen_oclusion.md)
+base: occ_a.yaml
+run: {plan_id: Mo, variant: occ-mo, tags: [occlusion, margen, casia]}
+loss: {kind: arcface_occ, m: 0.5, o_max: 0.4}

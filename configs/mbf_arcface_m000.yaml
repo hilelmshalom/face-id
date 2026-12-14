@@ -1,0 +1,4 @@
+# Am · ArcFace sin margen (m=0): softmax normalizado. Separa el efecto de normalizar del efecto del margen
+base: mbf_arcface.yaml
+run: {plan_id: Am, tags: [Am, casia], variant: m000}
+loss: {m: 0.0}

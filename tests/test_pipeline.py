@@ -27,7 +27,7 @@ def test_config_inheritance_and_overrides():
 @pytest.mark.parametrize("name", sorted(p.name for p in (ROOT / "configs").glob("*.yaml") if p.name != "base.yaml"))
 def test_all_configs_load(name):
     cfg = fconfig.load_config(ROOT / "configs" / name)
-    assert cfg["loss"]["kind"] in ("softmax", "cosface", "arcface", "adaface", "magface", "triplet")
+    assert cfg["loss"]["kind"] in ("softmax", "cosface", "arcface", "arcface_occ", "adaface", "magface", "triplet")
 
 
 def test_split_is_by_identity():
@@ -55,10 +55,11 @@ def test_arcface_initial_loss_matches_formula():
     assert abs(loss - expected) / expected < 0.1, (loss, expected)
 
 
-def test_train_smoke(tmp_path):
+@pytest.mark.parametrize("override", [[], ["loss.kind=arcface_occ", "data.occlusion=true"]])
+def test_train_smoke(tmp_path, override):
     out = tmp_path / "run"
     r = subprocess.run([sys.executable, str(ROOT / "scripts/train.py"), "--config", str(ROOT / "configs/smoke_synth.yaml"),
-                        "--no-wandb", "--out-dir", str(out), "train.epochs=1"], capture_output=True, text=True, timeout=600, check=False)
+                        "--no-wandb", "--out-dir", str(out), "train.epochs=1", *override], capture_output=True, text=True, timeout=600, check=False)
     assert r.returncode == 0, r.stderr[-2000:]
     assert (out / "ckpt" / "best.pt").exists() and (out / "ckpt" / "last.pt").exists()
     from faceid.train.models import load_backbone

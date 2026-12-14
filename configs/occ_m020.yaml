@@ -1,0 +1,4 @@
+# MxO · margen × oclusión en train (docs/margen_oclusion.md)
+base: occ_a.yaml
+run: {plan_id: MxO, variant: occ-m020, tags: [occlusion, margen, casia]}
+loss: {m: 0.2}

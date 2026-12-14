@@ -97,7 +97,7 @@ def _loader(ds: fdata.CropDataset, cfg: Mapping[str, Any], device: torch.device,
 def _head_kwargs(lc: Mapping[str, Any]) -> dict[str, Any]:
     if lc["kind"] == "triplet":
         return {"margin": lc.get("margin", 0.2)}
-    return {k: lc[k] for k in ("s", "m", "h", "t_alpha", "l_a", "u_a", "l_m", "u_m", "lambda_g") if lc.get(k) is not None}
+    return {k: lc[k] for k in ("s", "m", "h", "t_alpha", "l_a", "u_a", "l_m", "u_m", "lambda_g", "o_max") if lc.get(k) is not None}
 
 
 # ----------------------------------------------------------------------------- checkpoints
@@ -196,7 +196,11 @@ def fit(cfg: dict[str, Any], run, out_dir: str | Path, resume: bool = True) -> d
                     emb, mask_logits = model.features_and_mask(x, auxiliary=True)
                 else:
                     emb = model(x)
-            loss = head.loss(emb.float(), y)  # margen en fp32
+            if lc["kind"] == "arcface_occ":  # el margen de cada foto depende de su fracción tapada
+                occ = masks[0].to(device, dtype=torch.float32).mean(dim=(1, 2, 3)) if masks else None
+                loss = head.loss(emb.float(), y, occ)
+            else:
+                loss = head.loss(emb.float(), y)  # margen en fp32
             if mask_logits is not None:
                 if not masks:
                     raise ValueError("El decoder requiere data.occlusion=true")

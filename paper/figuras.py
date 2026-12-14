@@ -1,0 +1,134 @@
+"""Figuras del paper en PDF vectorial, desde datos/. Las que dependen de corridas que faltan se saltean.
+
+    .venv/bin/python paper/figuras.py
+"""
+import csv
+from pathlib import Path
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+from PIL import Image
+
+import analisis  # deja src/ y scripts/ en el path
+from faceid.train import verification as ver
+
+AQUI = Path(__file__).resolve().parent
+FIGS, POSTER = AQUI / "figs", AQUI.parent / "notebooks/figs_poster"
+FIGS.mkdir(exist_ok=True)
+COL, DOBLE = 3.49, 7.14  # pulgadas: 88,6 y 181,3 mm
+AZUL, NARANJA, VERDE, VIOLETA, GRIS = "#257de0", "#f47230", "#00b894", "#6a4ce2", "#555555"
+plt.rcParams.update({"font.family": "STIXGeneral", "mathtext.fontset": "stix", "font.size": 8, "axes.labelsize": 8,
+                     "xtick.labelsize": 7.5, "ytick.labelsize": 7.5, "legend.fontsize": 7.5, "axes.linewidth": 0.6,
+                     "axes.spines.top": False, "axes.spines.right": False, "lines.linewidth": 1.4, "pdf.fonttype": 42,
+                     "axes.grid": True, "grid.color": "#e4e4e4", "grid.linewidth": 0.5, "legend.frameon": False})
+
+
+def coma(x, d=1):
+    return f"{x:.{d}f}".replace(".", ",")
+
+
+def guardar(fig, nombre):
+    fig.savefig(FIGS / f"{nombre}.pdf", bbox_inches="tight", pad_inches=0.02)
+    fig.savefig(FIGS / f"{nombre}.png", bbox_inches="tight", pad_inches=0.02, dpi=200)  # solo para revisar
+    plt.close(fig)
+    print("ok", nombre)
+
+
+def pipeline():
+    pasos = [("foto", "Entrada"), ("deteccion", "Detección"),
+             ("recorte", "Alineación"), ("embedding", "Embedding")]
+    fig, axs = plt.subplots(1, 5, figsize=(DOBLE, 1.62), gridspec_kw={"width_ratios": [1, 1, 1, 1.5, 1.5], "wspace": 0.22})
+    for ax, (k, t) in zip(axs, pasos):
+        ax.imshow(Image.open(POSTER / f"pipe_{k}.png").convert("RGB"), interpolation="nearest")
+        ax.set_title(t, fontsize=8, pad=3)
+    axs[4].set_title("Comparación", fontsize=8, pad=3)
+    axs[4].text(0.5, 0.66, r"$\cos\theta=\hat f_1\cdot\hat f_2$", ha="center", va="center", fontsize=10)
+    axs[4].text(0.5, 0.3, r"$\geq\tau$: misma persona", ha="center", va="center", fontsize=7.5)
+    axs[4].set(xlim=(0, 1), ylim=(0, 1))
+    axs[4].set_box_aspect(0.5)  # misma caja que el embedding
+    for i, ax in enumerate(axs):
+        ax.set_xticks([]); ax.set_yticks([]); ax.grid(False)
+        for s in ax.spines.values():
+            s.set_visible(i == 4); s.set_color("#999999")
+    fig.canvas.draw()
+    for a, b in zip(axs[:-1], axs[1:]):
+        x0, x1 = a.get_position().x1, b.get_position().x0
+        y = (axs[0].get_position().y0 + axs[0].get_position().y1) / 2
+        fig.add_artist(matplotlib.patches.FancyArrowPatch((x0 + .002, y), (x1 - .002, y), transform=fig.transFigure,
+                                                          arrowstyle="-|>", mutation_scale=7, color=GRIS, lw=1))
+    guardar(fig, "pipeline")
+
+
+def margen():
+    t = np.linspace(0, np.pi, 500)
+    f = lambda m: np.where(t + m <= np.pi, np.cos(t + m), np.cos(t) - m * np.sin(m))
+    fig, (a, b) = plt.subplots(1, 2, figsize=(COL, 1.75), gridspec_kw={"wspace": 0.42})
+    for y, c, ls, lab in ((f(0), GRIS, "-", "$m=0$"), (np.cos(t) - .35, NARANJA, "--", "CosFace 0,35"),
+                          (f(.5), AZUL, "-", "ArcFace 0,5")):
+        a.plot(np.degrees(t), y, color=c, ls=ls, label=lab)
+    a.set(xlim=(0, 150), ylim=(-1.4, 1.05), xticks=(0, 60, 120), xlabel=r"$\theta_y$ (grados)", ylabel="logit correcto / $s$")
+    a.yaxis.set_major_formatter(lambda v, _: coma(v))
+    a.legend(loc="lower left", fontsize=6.8, handlelength=1.5, borderaxespad=0.1, labelspacing=0.2)
+    o = np.linspace(0, .5, 200)
+    b.axhline(.5, color=AZUL, ls="-"); b.axhline(.35, color=NARANJA, ls="--")
+    b.plot(100 * o, .5 * np.clip(1 - o / .4, 0, None), color=VIOLETA, lw=1.8)
+    b.text(50, .515, "$m=0{,}5$", ha="right", va="bottom", fontsize=7.5)
+    b.text(50, .365, "$m=0{,}35$ (control)", ha="right", va="bottom", fontsize=7.5)
+    b.text(22, .255, "$m(o)$", fontsize=8.5)
+    b.set(xlim=(0, 50), ylim=(0, .6), xticks=(0, 20, 40), yticks=(0, .2, .4, .6), xlabel="cara tapada, $o$ (%)", ylabel="margen (rad)")
+    b.set_yticklabels(["0", "0,2", "0,4", "0,6"])
+    for ax, l in ((a, "(a)"), (b, "(b)")):
+        ax.set_title(l, fontsize=8, pad=3)
+    guardar(fig, "margen")
+
+
+def roc():
+    fig, ax = plt.subplots(figsize=(COL, 2.05))
+    x = np.logspace(-3, -0.3, 200)
+    for k, lab, c, ls in (("triplet", "Triplet", VERDE, "-."), ("softmax", "Softmax", NARANJA, "--"),
+                          ("cosface", "CosFace", VIOLETA, ":"), ("m050", "ArcFace", AZUL, "-")):
+        ys = []
+        for r in analisis.rutas(k, 0):
+            z = np.load(r)
+            far, tar, _ = ver.roc_points(z["scores"], z["labels"])
+            ys.append(100 * tar[np.searchsorted(far, x + 1e-12, side="right") - 1])
+        ys = np.array(ys)
+        ax.fill_between(100 * x, ys.min(0), ys.max(0), color=c, alpha=.15, lw=0)
+        ax.plot(100 * x, ys.mean(0), color=c, ls=ls, label=lab)
+    ax.set(xscale="log", xlim=(.1, 50), ylim=(86, 100.3), xlabel="FAR (%)", ylabel="TAR (%)", xticks=(.1, 1, 10))
+    ax.set_xticklabels(["0,1", "1", "10"])
+    ax.yaxis.set_major_formatter(lambda v, _: coma(v))
+    ax.legend(loc="lower right", handlelength=2.4)
+    guardar(fig, "roc")
+
+
+def margen_oclusion():
+    """Figura central: EER contra margen, con y sin oclusión en train, con la cara libre y con 30 % tapado."""
+    R = {(f["modelo"], int(f["oclusion"])): f for f in csv.DictReader(open(AQUI / "datos/resultados.csv"))}
+    if not all((k, 30) in R for k in ("m000", "occ_m000", "occ_m020", "occ_m035", "occ_mo")):
+        return print("falta margen_oclusion: corridas sin terminar")
+    fig, axs = plt.subplots(1, 2, figsize=(COL, 2.1), gridspec_kw={"wspace": 0.38})
+    ms = (0, .2, .35, .5)
+    for ax, nivel, t in zip(axs, (0, 30), ("(a) Cara libre", "(b) 30 % tapado")):
+        for pre, c, mk, lab in (("", NARANJA, "s", "Entrenada sin oclusión"), ("occ_", AZUL, "o", "Entrenada con oclusión")):
+            f = [R[f"{pre}m0{int(100 * m):02d}", nivel] for m in ms]
+            ax.errorbar(ms, [float(r["eer"]) for r in f], [float(r["eer_sd"]) for r in f], color=c, marker=mk, ms=4,
+                        capsize=2, elinewidth=.8, label=lab)
+        r = R["occ_mo", nivel]
+        ax.errorbar([.66], [float(r["eer"])], [float(r["eer_sd"])], color=VIOLETA, marker="D", ms=4.5, capsize=2,
+                    elinewidth=.8, ls="none", label="$m(o)$, con oclusión")
+        ax.set_title(t, fontsize=8, pad=3)
+        ax.set(xlim=(-.05, .74), xticks=(*ms, .66), xlabel="margen $m$ (rad)")
+        ax.set_xticklabels(["0", "0,2", "0,35", "0,5", "$m(o)$"])
+        ax.set_ylim(0, None)
+    axs[0].set_ylabel("EER en LFW (%)")
+    axs[0].yaxis.set_major_formatter(lambda v, _: coma(v))
+    h, l = axs[0].get_legend_handles_labels()
+    fig.legend(h, l, loc="upper center", ncol=3, bbox_to_anchor=(.5, 1.1), fontsize=6.8, handlelength=1.4, columnspacing=.8)
+    guardar(fig, "margen_oclusion")
+
+
+if __name__ == "__main__":
+    pipeline(); margen(); roc(); margen_oclusion()

@@ -25,6 +25,7 @@ MODELOS = {  # clave -> (patrón de carpeta, semillas)
     "triplet": ("mbf-triplet-afin-s{s}", 3), "softmax": ("mbf-softmax-afin-s{s}", 3),
     "cosface": ("mbf-cosface-afin-s{s}", 3), "m000": ("mbf-arcface-m000-afin-s{s}", 3),
     "m020": ("mbf-arcface-m020-afin-s{s}", 3), "m035": ("mbf-arcface-m035-afin-s{s}", 3),
+    "adaface": ("mbf-adaface-afin-s{s}", 3), "magface": ("mbf-magface-afin-s{s}", 3),
     "m050": ("mbf-arcface-afin-s{s}", 3), "triplet40": ("mbf-triplet-40ep-afin-s{s}", 1),
     "ms1mv2": ("mbf-arcface-ms1mv2-afin-s{s}", 3), "cnn4": ("tiny-arcface-afin-s{s}", 3),
     "r18": ("r18-arcface-afin-s{s}", 3), "r34": ("r34-arcface-afin-s{s}", 3), "r50": ("r50-arcface-afin-s{s}", 3),
@@ -37,6 +38,7 @@ MODELOS = {  # clave -> (patrón de carpeta, semillas)
 }
 CONTRASTES = [  # (nombre, A, B, nivel): EER(B) - EER(A), en puntos porcentuales
     ("softmax-m050", "m050", "softmax", 0), ("triplet-m050", "m050", "triplet", 0), ("cosface-m050", "m050", "cosface", 0),
+    ("adaface-m050", "m050", "adaface", 0), ("magface-m050", "m050", "magface", 0),
     ("H1a softmax-m000", "m000", "softmax", 0), ("H1b m000-m050", "m050", "m000", 0),
     ("m020-m050", "m050", "m020", 0), ("m035-m050", "m050", "m035", 0),
     ("sin oclusion m050-m020", "m020", "m050", 30), ("H2 m050-m020", "occ_m020", "occ_m050", 30),

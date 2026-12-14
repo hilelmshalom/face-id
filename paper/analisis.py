@@ -30,6 +30,8 @@ MODELOS = {  # clave -> (patrón de carpeta, semillas)
     "ms1mv2": ("mbf-arcface-ms1mv2-afin-s{s}", 3), "cnn4": ("tiny-arcface-afin-s{s}", 3),
     "r18": ("r18-arcface-afin-s{s}", 3), "r34": ("r34-arcface-afin-s{s}", 3), "r50": ("r50-arcface-afin-s{s}", 3),
     "r18_softmax": ("r18-softmax-afin-s{s}", 3), "r18_triplet": ("r18-triplet-afin-s{s}", 3),
+    "cx": ("convnext_t-arcface-mwarm-afin-s{s}", 1), "cx_k3": ("convnext_bn_k3-arcface-mwarm-afin-s{s}", 1),
+    "cx_k5": ("convnext_bn_k5-arcface-mwarm-afin-s{s}", 1),
     "occ_m000": ("mbf-arcface-occ-m000-afin-s{s}", 3), "occ_m020": ("mbf-arcface-occ-m020-afin-s{s}", 3),
     "occ_m035": ("mbf-arcface-occ-m035-afin-s{s}", 3), "occ_m050": (STUDY.format(v="a"), 3),
     "occ_mo": ("mbf-arcface_occ-occ-mo-afin-s{s}", 3), "occ_b": (STUDY.format(v="b"), 3),

@@ -61,7 +61,8 @@ def main():
           o(r"$m(o)$ (propia)", "occ_mo")])
     tabla("ejes", "@{}lrcc@{}", [("Red (ArcFace, $m=0{,}5$)", "Par. (M)", "Libre", r"30 \% tapado"), r"\midrule",
           *[(t, p, celda(m, 0), celda(m, 30)) for t, p, m in (("CNN de 4 capas", "0,5", "cnn4"), ("MobileFaceNet", "2,1", "m050"),
-            ("IResNet-18", "24,0", "r18"), ("IResNet-34", "34,1", "r34"), ("IResNet-50", "43,6", "r50"))], r"\midrule",
+            ("IResNet-18", "24,0", "r18"), ("IResNet-34", "34,1", "r34"), ("IResNet-50", "43,6", "r50"), (r"ConvNeXt-T, $7\times7$ $^{*}$", "28,2", "cx"),
+            (r"ConvNeXt-T modif., $3\times3$ $^{*}$", "46,9", "cx_k3"), (r"ConvNeXt-T modif., $5\times5$ $^{*}$", "47,0", "cx_k5"))], r"\midrule",
           r"\multicolumn{4}{@{}l}{\emph{Entrenadas con oclusión}} \\",
           *[(t, p, celda(m, 0), celda(m, 30)) for t, p, m in (("MobileFaceNet (A)", "2,1", "occ_m050"), ("B: autoatención", "2,6", "occ_b"),
             ("C: máscara auxiliar", "2,1", "occ_c"), ("D: máscara activa", "2,1", "occ_d"), ("IResNet-18", "24,0", "occ_r18"),

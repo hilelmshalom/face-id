@@ -79,7 +79,7 @@ Total & & 2.059.520 \\
 \end{tabular}
 \end{table}
 
-Para estudiar la capacidad se usan además IResNet-18, 34 y 50 de la misma biblioteca, de 24,0 a 43,6 millones de parámetros, y una red propia de cuatro convoluciones sin conexiones residuales (0,5 millones). También se adaptó ConvNeXt-Tiny~\cite{convnext} a 112~px, reduciendo a 2 el paso de la primera convolución para conservar un mapa final de $7\times7$.
+Para estudiar la capacidad se usan además IResNet-18, 34 y 50 de la misma biblioteca, de 24,0 a 43,6 millones de parámetros, y una red propia de cuatro convoluciones sin conexiones residuales (0,5 millones). También se probó ConvNeXt-Tiny~\cite{convnext}, pensada para imágenes de 224~px, en tres versiones para 112~px. La primera solo reduce a 2 el paso de la convolución inicial, para conservar un mapa final de $7\times7$. Las otras dos siguen cambios propuestos por el docente de la materia, que la acercan a una IResNet: entrada con convolución $3\times3$, filtros por canal de $3\times3$ o $5\times5$ en lugar de $7\times7$, normalización por lotes con PReLU, y una capa lineal sobre el mapa completo en vez de un promedio. Las tres usan la misma receta, distinta de la del resto: AdamW~\cite{adamw} y un margen que crece de 0 a 0,5 en las primeras cuatro épocas.
 
 \subsection{Funciones de pérdida}
 Triplet~\cite{facenet} toma un ancla $a$, una foto $p$ de la misma persona y otra $n$ de una persona distinta, y pide que la distancia entre $a$ y $n$ supere a la de $a$ y $p$ en al menos $\alpha=0{,}2$. Cada lote tiene 64 personas con cuatro fotos, y los negativos se eligen con el criterio \emph{semi-hard}.
@@ -196,13 +196,15 @@ El contraste principal, $m(o)$ contra el control $m=0{,}35$, da \dif{H3 mo-m035}
 
 \subsection{Red y arquitectura}
 \begin{table}[t]
-\caption{Redes y variantes: EER en LFW (\%, tres semillas)}
+\caption{Redes y variantes: EER en LFW (\%, tres semillas; $^{*}$una semilla y otra receta)}
 \label{tab:ejes}
 \centering\footnotesize
 \setlength{\tabcolsep}{4pt}
 \input{tab_ejes}
 \end{table}
 La red de cuatro capas marca un piso (Tabla~\ref{tab:ejes}). Superado ese piso, con la cara libre no se detecta una mejora por usar redes más grandes. Con oclusión en el entrenamiento la capacidad sí ayuda: IResNet-50 mejora a MobileFaceNet en \dif{r50-mbf con oclusion}.
+
+ConvNeXt-Tiny con su diseño original no alcanza a MobileFaceNet con esta receta y 20 épocas. \pend{variantes 3$\times$3 y 5$\times$5 del docente}. Como cada versión tiene una sola semilla y otro optimizador, la comparación es exploratoria.
 
 También se probaron tres modificaciones de MobileFaceNet para caras tapadas: autoatención sobre el último mapa (B), un decodificador que predice la zona tapada como tarea auxiliar (C) y el uso de esa máscara para atenuar rasgos (D). Ninguna se distingue de la red sin modificar (A); la mayor diferencia es la de B, \dif{B-A}. En baja resolución, AdaFace tampoco superó a ArcFace de forma consistente.
 
@@ -228,7 +230,7 @@ El \emph{checkpoint} se eligió por EER aunque el diseño pedía TAR con FAR baj
 El umbral de los primeros análisis se había fijado sobre LFW; se recalculó con CASIA, usando 100.000 pares impostores. \pend{FAR y TAR en LFW con ese umbral}. Por último, la hipótesis de que el margen supera a Softmax y Triplet se redactó con las primeras corridas ya hechas, y la inversión con oclusión se descubrió en LFW. Por eso la segunda se contrastó también en validación.
 
 \subsection{Limitaciones}
-La oclusión es un rectángulo gris, más simple que un barbijo o una mano. Tres semillas dan una idea limitada de la variación entre entrenamientos. La tasa de aprendizaje no se ajustó para cada pérdida, lo que puede perjudicar a Triplet. ConvNeXt se entrenó una sola vez. LFW contiene fotos de prensa, en su mayoría frontales, y no mide el rendimiento en cámaras reales ni las diferencias entre grupos demográficos.
+La oclusión es un rectángulo gris, más simple que un barbijo o una mano. Tres semillas dan una idea limitada de la variación entre entrenamientos. La tasa de aprendizaje no se ajustó para cada pérdida, lo que puede perjudicar a Triplet. Cada versión de ConvNeXt se entrenó una sola vez. LFW contiene fotos de prensa, en su mayoría frontales, y no mide el rendimiento en cámaras reales ni las diferencias entre grupos demográficos.
 
 \subsection{Conclusiones}
 \pend{conclusión final según m(o)}. Para caras tapadas, lo que más ayudó fue mostrarlas durante el entrenamiento, por encima de cambiar el margen o la arquitectura. Como trabajo futuro quedan las oclusiones reales, conjuntos más difíciles que LFW y estimar $o$ cuando no se conoce.

@@ -125,6 +125,7 @@ Comparar $m(o)$ solo con $m=0{,}5$ sería engañoso. Con la oclusión usada, $m(
 
 La Tabla~\ref{tab:decisiones} resume las decisiones principales y la evidencia que las respalda.
 
+% 6,50: datos/eval/convnext_t-arcface-afin-s0/eval/metrics.json, mismos pares que el resto
 \begin{table*}[t]
 \caption{Decisiones del desarrollo, alternativas y evidencia}
 \label{tab:decisiones}
@@ -138,7 +139,7 @@ Red base MobileFaceNet & IResNet-50 & 38 minutos por corrida contra 120, lo que 
 Validación por identidad & Separar fotos, o usar LFW & La tarea es reconocer a personas nuevas. LFW queda como test. \\
 \emph{Checkpoint} por EER & TAR con FAR$=10^{-3}$ & Criterio heredado del código inicial; el diseño pedía TAR. En 43 corridas, elegir con uno u otro cambia en promedio 0,11~pp el EER y 1,11~pp el TAR de validación. \\
 Oclusión en la mitad de las fotos & Entrenar con caras libres & Con 30~\% tapado, el EER baja de \eer{m050}{30} a \eer{occ_m050}{30}~\%; con la cara libre sube de \eer{m050}{0} a \eer{occ_m050}{0}~\%. \\
-Margen gradual en ConvNeXt & Margen fijo & Con margen fijo el entrenamiento colapsa (EER 6,47~\%); si crece durante cuatro épocas baja a 2,27~\%. Una semilla, y la receta se ajustó mirando LFW. \\
+Margen gradual en ConvNeXt & Margen fijo & Con margen fijo el entrenamiento colapsa (EER 6,50~\%); si crece durante cuatro épocas baja a \eer{cx}{0}~\%. Una semilla, y la receta se ajustó mirando LFW. \\
 \bottomrule
 \end{tabular}
 \end{table*}
@@ -204,7 +205,7 @@ El contraste principal, $m(o)$ contra el control $m=0{,}35$, da \dif{H3 mo-m035}
 \end{table}
 La red de cuatro capas marca un piso (Tabla~\ref{tab:ejes}). Superado ese piso, con la cara libre no se detecta una mejora por usar redes más grandes. Con oclusión en el entrenamiento la capacidad sí ayuda: IResNet-50 mejora a MobileFaceNet en \dif{r50-mbf con oclusion}.
 
-ConvNeXt-Tiny con su diseño original no alcanza a MobileFaceNet con esta receta y 20 épocas. \pend{variantes 3$\times$3 y 5$\times$5 del docente}. Como cada versión tiene una sola semilla y otro optimizador, la comparación es exploratoria.
+ConvNeXt-Tiny con su diseño original no alcanza a MobileFaceNet con esta receta y 20 épocas. Las versiones propuestas por el docente la superan con claridad. Con filtros de $3\times3$, el EER es de \eer{cx_k3}{0}~\% con la cara libre y de \eer{cx_k3}{30}~\% con el 30~\% tapado, contra \eer{cx}{0} y \eer{cx}{30}~\% de la original; con $5\times5$, de \eer{cx_k5}{0} y \eer{cx_k5}{30}~\%. Con la cara tapada, y sin haberla visto en el entrenamiento, la de $3\times3$ queda al nivel de las IResNet. Entre las dos no hay una ganadora: la de $3\times3$ es mejor en LFW, pero en validación con la cara libre la de $5\times5$ queda apenas adelante (\val{cx_k5}{0} contra \val{cx_k3}{0}~\%). Los cambios se aplicaron juntos, así que la mejora no puede atribuirse a uno solo, y casi toda la diferencia de parámetros viene de la capa lineal final. Como cada versión tiene una sola semilla y otro optimizador, la comparación es exploratoria.
 
 También se probaron tres modificaciones de MobileFaceNet para caras tapadas: autoatención sobre el último mapa (B), un decodificador que predice la zona tapada como tarea auxiliar (C) y el uso de esa máscara para atenuar rasgos (D). Ninguna se distingue de la red sin modificar (A); la mayor diferencia es la de B, \dif{B-A}. En baja resolución, AdaFace tampoco superó a ArcFace de forma consistente.
 
@@ -230,7 +231,7 @@ El \emph{checkpoint} se eligió por EER aunque el diseño pedía TAR con FAR baj
 El umbral de los primeros análisis se había fijado sobre LFW; se recalculó con CASIA, usando 100.000 pares impostores. Con ese umbral, el FAR en LFW limpio queda entre \num{far}{min} y \num{far}{max}~\% según el modelo, y no en el 0,1~\% buscado; la TAR de ArcFace es \num{tarv}{m050}~\%. Un umbral fijado en un conjunto se traslada a otro con error, algo a tener en cuenta en cualquier despliegue. El \emph{checkpoint} tampoco cambia las conclusiones: con el último en vez del mejor, el EER de ArcFace, Softmax y Triplet pasa de \eer{m050}{0}, \eer{softmax}{0} y \eer{triplet}{0}~\% a \num{last}{m050}, \num{last}{softmax} y \num{last}{triplet}~\%. Por último, la hipótesis de que el margen supera a Softmax y Triplet se redactó con las primeras corridas ya hechas, y la inversión con oclusión se descubrió en LFW. Por eso la segunda se contrastó también en validación.
 
 \subsection{Limitaciones}
-La oclusión es un rectángulo gris, más simple que un barbijo o una mano. Tres semillas dan una idea limitada de la variación entre entrenamientos. La tasa de aprendizaje no se ajustó para cada pérdida, lo que puede perjudicar a Triplet. Cada versión de ConvNeXt se entrenó una sola vez. LFW contiene fotos de prensa, en su mayoría frontales, y no mide el rendimiento en cámaras reales ni las diferencias entre grupos demográficos.
+La oclusión es un rectángulo gris, más simple que un barbijo o una mano. Tres semillas dan una idea limitada de la variación entre entrenamientos. La tasa de aprendizaje no se ajustó para cada pérdida, lo que puede perjudicar a Triplet. Cada versión de ConvNeXt se entrenó una sola vez y, como AdaFace y MagFace, con otra versión de PyTorch que el resto. LFW contiene fotos de prensa, en su mayoría frontales, y no mide el rendimiento en cámaras reales ni las diferencias entre grupos demográficos.
 
 \subsection{Conclusiones}
 El margen es lo que vuelve útil a la normalización: sin él, normalizar empeora, y con él ArcFace, CosFace, AdaFace y MagFace quedan al mismo nivel. Ese margen tiene un costo cuando aparecen caras tapadas que la red no vio en el entrenamiento. La modificación propuesta, reducir el margen según la fracción tapada, no mejoró a un margen fijo de igual promedio, y en validación quedó peor. Para caras tapadas, lo que más ayudó fue mostrarlas durante el entrenamiento, por encima de cambiar el margen o la arquitectura. Como trabajo futuro quedan las oclusiones reales, conjuntos más difíciles que LFW y estimar $o$ cuando no se conoce.

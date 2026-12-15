@@ -3,6 +3,7 @@
     .venv/bin/python paper/figuras.py
 """
 import csv
+import json
 from pathlib import Path
 
 import matplotlib
@@ -26,7 +27,7 @@ plt.rcParams.update({"font.family": "STIXGeneral", "mathtext.fontset": "stix", "
 
 
 def coma(x, d=1):
-    return f"{x:.{d}f}".replace(".", ",")
+    return f"{round(x, d) + 0.0:.{d}f}".replace(".", ",").replace("-", "−")  # + 0.0 evita "-0,00"
 
 
 def guardar(fig, nombre):
@@ -124,11 +125,56 @@ def margen_oclusion():
         ax.set_xticklabels(["0", "0,2", "0,35", "0,5", "$m(o)$"])
         ax.set_ylim(0, None)
     axs[0].set_ylabel("EER en LFW (%)")
-    axs[0].yaxis.set_major_formatter(lambda v, _: coma(v))
+    for ax in axs:
+        ax.yaxis.set_major_formatter(lambda v, _: coma(v))
     h, l = axs[0].get_legend_handles_labels()
     fig.legend(h, l, loc="upper center", ncol=3, bbox_to_anchor=(.5, 1.1), fontsize=6.8, handlelength=1.4, columnspacing=.8)
     guardar(fig, "margen_oclusion")
 
 
+def errores():
+    """Pares de LFW con el 30 % tapado, semilla 0, umbral de cada modelo fijado en CASIA validación (FAR=1e-3).
+
+    Regla fija: (a) los dos genuinos que más mejora el entrenamiento con oclusión entre los que la red sin oclusión
+    rechaza y la otra acepta; (b) el genuino rechazado con menor coseno y el impostor aceptado con mayor coseno que
+    sigue cometiendo la red entrenada con oclusión."""
+    store = AQUI.parent.parent / "data/derived/lfw_eval.npz"
+    if not store.exists():
+        return print("falta errores: no está", store)
+    z = {k: np.load(analisis.rutas(k, 30)[0]) for k in ("m050", "occ_m050")}
+    tau = {k: json.loads((analisis.rutas(k, 0, "eval_val")[0].parent / "tau.json").read_text())["tau"] for k in z}
+    s, y = {k: z[k]["scores"] for k in z}, z["m050"]["labels"].astype(bool)
+    sin, con = s["m050"] >= tau["m050"], s["occ_m050"] >= tau["occ_m050"]
+    gan = np.flatnonzero(y & ~sin & con)
+    elegidos = list(gan[np.argsort(s["occ_m050"][gan] - s["m050"][gan])[::-1][:2]])
+    fr, fa = np.flatnonzero(y & ~con), np.flatnonzero(~y & con)
+    (AQUI / "datos/errores.json").write_text(json.dumps({  # conteos para el texto, semilla 0, 30 % tapado
+        "genuinos": int(y.sum()), "impostores": int((~y).sum()), "resueltos": len(gan),
+        "rechazos_sin": int((y & ~sin).sum()), "rechazos_con": len(fr), "aceptados_sin": int((~y & sin).sum()), "aceptados_con": len(fa)}))
+    elegidos += [fr[np.argmin(s["occ_m050"][fr])], fa[np.argmax(s["occ_m050"][fa])]]
+    with np.load(store) as st:
+        assert np.array_equal(st["keys"], z["m050"]["keys"]), "otro store de LFW"
+        imgs = st["images"][..., ::-1]  # el store está en BGR
+    keys, boxes = list(z["m050"]["keys"]), z["m050"]["boxes"]
+    fig, axs = plt.subplots(1, 8, figsize=(DOBLE, 1.2), gridspec_kw={"wspace": .04})
+    for j, i in enumerate(elegidos):
+        a, b = keys.index(z["m050"]["left"][i]), keys.index(z["m050"]["right"][i])
+        tapada = imgs[b].copy()
+        yy, xx, h, w = boxes[b]
+        tapada[yy:yy + h, xx:xx + w] = 127
+        for ax, im in zip(axs[2 * j:2 * j + 2], (imgs[a], tapada)):
+            ax.imshow(im); ax.set_xticks([]); ax.set_yticks([]); ax.grid(False)
+            for sp in ax.spines.values():
+                sp.set_visible(False)
+        tipo = "genuino" if y[i] else "impostor"
+        axs[2 * j].text(1.02, -.1, f"{tipo}\nsin oclusión: {coma(s['m050'][i], 2)}  con: {coma(s['occ_m050'][i], 2)}",
+                        transform=axs[2 * j].transAxes, ha="center", va="top", fontsize=6.8)
+    fig.canvas.draw()
+    for i, t in ((0, "(a) Resueltos al entrenar con oclusión"), (4, "(b) Errores que persisten")):
+        izq, der = axs[i].get_position(), axs[i + 3].get_position()
+        fig.text((izq.x0 + der.x1) / 2, izq.y1 + .04, t, ha="center", va="bottom", fontsize=8)
+    guardar(fig, "errores")
+
+
 if __name__ == "__main__":
-    pipeline(); margen(); roc(); margen_oclusion()
+    pipeline(); margen(); roc(); margen_oclusion(); errores()

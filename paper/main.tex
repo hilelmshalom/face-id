@@ -19,7 +19,7 @@ hsalomon@udesa.edu.ar}}
 \maketitle
 
 \begin{abstract}
-Verificar una identidad es decidir si dos fotos muestran a la misma persona, aunque el sistema nunca la haya visto. Este trabajo estudia qué aporta el margen angular con que se entrenan las redes actuales y qué ocurre con él cuando parte de la cara está tapada. Con una misma red, MobileFaceNet, los mismos datos y tres semillas por configuración, se comparan seis funciones de pérdida y cuatro valores de margen. ArcFace baja la tasa de error igual en LFW a 0,91~\%, contra 1,51~\% de Softmax y 1,91~\% de Triplet, mientras que las pérdidas con margen no se distinguen entre sí. Esa ventaja se invierte con el 30~\% de la cara tapado: sin oclusión en el entrenamiento, más margen produce más error. A partir de esa observación se propone un margen que disminuye con la fracción tapada de cada foto de entrenamiento y se lo compara con un control de igual margen medio. \pend{resultado de m(o)}. Se documentan además las decisiones del proceso, incluidas las que hubo que corregir.
+Verificar una identidad es decidir si dos fotos muestran a la misma persona, aunque el sistema nunca la haya visto. Este trabajo estudia qué aporta el margen angular con que se entrenan las redes actuales y qué ocurre con él cuando parte de la cara está tapada. Con una misma red, MobileFaceNet, los mismos datos y tres semillas por configuración, se comparan seis funciones de pérdida y cuatro valores de margen. ArcFace baja la tasa de error igual en LFW a 0,91~\%, contra 1,51~\% de Softmax y 1,91~\% de Triplet, mientras que las pérdidas con margen no se distinguen entre sí. Normalizar sin margen, en cambio, empeora el resultado. Esa ventaja se invierte con el 30~\% de la cara tapado: sin oclusión en el entrenamiento, más margen produce más error. A partir de esa observación se propone un margen que disminuye con la fracción tapada de cada foto de entrenamiento y se lo compara con un control de igual margen medio. El margen adaptado no mejora al control: con el 30~\% tapado, su EER en LFW es \eer{occ_mo}{30}~\% contra \eer{occ_m035}{30}~\%, y en las personas de validación de CASIA resulta peor. Con la cara libre no empeora. Se documentan además las decisiones del proceso, incluidas las que hubo que corregir.
 \end{abstract}
 \begin{IEEEkeywords}
 verificación facial, aprendizaje de métricas, margen angular, oclusión, MobileFaceNet
@@ -121,7 +121,7 @@ Comparar $m(o)$ solo con $m=0{,}5$ sería engañoso. Con la oclusión usada, $m(
 
 \textbf{Incertidumbre.} Las tablas muestran media y desvío entre semillas. Para cada contraste se calcula un intervalo del 95~\% por \emph{bootstrap} con 1.000 remuestreos de \emph{personas}, no de pares, ya que los pares que comparten persona no son independientes. Los mismos sorteos se aplican a los dos modelos y a las tres semillas. Un contraste se considera sostenido si el intervalo excluye el cero.
 
-\textbf{Preregistro.} Las hipótesis y los contrastes sobre $m=0$, el cruce con oclusión y $m(o)$ se escribieron antes de entrenar esos modelos, y no se probaron otros valores de $o_{\max}$.
+\textbf{Preregistro.} Las hipótesis y los contrastes sobre $m=0$, el cruce con oclusión y $m(o)$ se escribieron antes de entrenar esos modelos, y no se probaron otros valores de $o_{\max}$. Dos de esas hipótesis no se cumplieron y se informan igual.
 
 La Tabla~\ref{tab:decisiones} resume las decisiones principales y la evidencia que las respalda.
 
@@ -168,16 +168,16 @@ Margen gradual en ConvNeXt & Margen fijo & Con margen fijo el entrenamiento cola
 \caption{TAR según FAR en LFW. Línea: media de tres semillas; banda: mínimo y máximo. La diferencia entre pérdidas se concentra en FAR bajo.}
 \label{fig:roc}
 \end{figure}
-La Tabla~\ref{tab:perdidas} y la Fig.~\ref{fig:roc} muestran dos grupos. ArcFace mejora a Softmax, con una diferencia de EER de \dif{softmax-m050}, y a Triplet, con \dif{triplet-m050}. En cambio, no se distingue de CosFace: \dif{cosface-m050}. \pend{AdaFace y MagFace con los mismos pares}. Importa tener margen, no cuál.
+La Tabla~\ref{tab:perdidas} y la Fig.~\ref{fig:roc} muestran dos grupos. ArcFace mejora a Softmax, con una diferencia de EER de \dif{softmax-m050}, y a Triplet, con \dif{triplet-m050}. En cambio, no se distingue de CosFace: \dif{cosface-m050}. AdaFace y MagFace, evaluadas con los mismos pares, tampoco se distinguen de ArcFace: \dif{adaface-m050} y \dif{magface-m050}. Importa tener margen, no cuál.
 
 La ventaja sobre Triplet requiere una salvedad: con 40 épocas, y una sola semilla, su EER baja a \eer{triplet40}{0}~\%. Parte de la distancia se debe a que converge más lento.
 
 \subsection{Margen o normalización}
-Softmax y ArcFace difieren en dos cosas: la normalización y el margen. La configuración con $m=0$ las separa. Normalizar aporta \dif{H1a softmax-m000}, y agregar el margen, \dif{H1b m000-m050}. \pend{lectura}. Entre valores de margen, pasar de 0,2 a 0,5 mejora el EER en \dif{m020-m050}; entre 0,35 y 0,5 no hay una diferencia concluyente: \dif{m035-m050}.
+Softmax y ArcFace difieren en dos cosas: la normalización y el margen. La configuración con $m=0$ las separa. El resultado contradice la hipótesis preregistrada: normalizar sin margen empeora. Softmax difiere de $m=0$ en \dif{H1a softmax-m000}, y el margen recupera \dif{H1b m000-m050}. En validación la dirección se repite: \dif{val H1a softmax-m000} y \dif{val H1b m000-m050}. Una explicación posible es que, con $s=64$ y sin margen, la pérdida se satura en cuanto la clase correcta gana y deja de empujar a las caras difíciles. La escala no se ajustó para $m=0$, y NormFace~\cite{normface} muestra que su valor importa. Con esta receta, la normalización solo rinde junto con el margen. Entre valores de margen, pasar de 0,2 a 0,5 mejora el EER en \dif{m020-m050}; entre 0,35 y 0,5 no hay una diferencia concluyente: \dif{m035-m050}.
 
 \subsection{Margen con la cara tapada}
 \begin{table}[t]
-\caption{Margen y oclusión en LFW (\%, tres semillas; TAR con FAR$=10^{-3}$)}
+\caption{Margen y oclusión (\%, tres semillas; TAR con FAR$=10^{-3}$). Val.: personas de validación de CASIA}
 \label{tab:oclusion}
 \centering\footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -190,9 +190,9 @@ Softmax y ArcFace difieren en dos cosas: la normalización y el margen. La confi
 \end{figure}
 Sin oclusión en el entrenamiento, el orden de los márgenes se invierte (Tabla~\ref{tab:oclusion}, Fig.~\ref{fig:central}). Con el 30~\% tapado, $m=0{,}5$ tiene más error que $m=0{,}2$: \dif{sin oclusion m050-m020}. El efecto aparece en el EER y no en TAR con FAR$=10^{-3}$, donde los tres márgenes quedan entre 46 y 48~\%.
 
-Entrenar con oclusión cambia mucho más que cualquier margen: \dif{entrenar con oclusion}, a un costo de \dif{costo en limpio} con la cara libre. En ese régimen, la diferencia entre $m=0{,}5$ y $m=0{,}2$ es \dif{H2 m050-m020}. \pend{lectura de H2 y su réplica en CASIA}.
+Entrenar con oclusión cambia mucho más que cualquier margen: \dif{entrenar con oclusion}, a un costo de \dif{costo en limpio} con la cara libre. En ese régimen, la diferencia entre $m=0{,}5$ y $m=0{,}2$ es \dif{H2 m050-m020}. El signo se invierte respecto del entrenamiento sin oclusión, pero el resultado no se replica. En las personas de validación de CASIA, con la misma oclusión, $m=0{,}5$ vuelve a ser peor que $m=0{,}2$: \dif{val H2 m050-m020}. La inversión sin oclusión en el entrenamiento, en cambio, sí se repite en validación: \dif{val sin oclusion m050-m020}. Como H2 era exploratoria, queda sin resolver. En los dos conjuntos, $m=0$ queda claramente atrás también con oclusión (Tabla~\ref{tab:oclusion}).
 
-El contraste principal, $m(o)$ contra el control $m=0{,}35$, da \dif{H3 mo-m035} con el 30~\% tapado. Contra $m=0{,}5$ da \dif{H3b mo-m050}, y con la cara libre, \dif{H3c mo-m050}. \pend{lectura de H3}.
+El contraste principal, $m(o)$ contra el control $m=0{,}35$, da \dif{H3 mo-m035} con el 30~\% tapado. Contra $m=0{,}5$ da \dif{H3b mo-m050}, y con la cara libre, \dif{H3c mo-m050}. Ninguno de los tres contrastes favorece a $m(o)$, y el principal va en la dirección contraria a la esperada. En validación, la desventaja frente al control se sostiene: \dif{val H3 mo-m035}. La hipótesis queda rechazada: con este diseño, repartir el margen según la oclusión no mejora a usar el mismo margen medio en todas las fotos. Con la cara libre no tiene costo.
 
 \subsection{Red y arquitectura}
 \begin{table}[t]
@@ -211,29 +211,29 @@ También se probaron tres modificaciones de MobileFaceNet para caras tapadas: au
 \subsection{Errores}
 \begin{figure*}[t]
 \centering\IfFileExists{figs/errores.pdf}{\includegraphics[width=\textwidth]{errores}}{\fbox{\parbox[c][3.2cm][c]{.9\textwidth}{\centering\pend{figura de errores}}}}
-\caption{\pend{descripción de los errores}.}
+\caption{Pares de LFW con el 30~\% de la segunda foto tapado (MobileFaceNet con ArcFace, semilla 0). Debajo, el coseno de la red entrenada sin oclusión y con oclusión; cada una usa su umbral de validación. (a) Los dos genuinos que más mejora el entrenamiento con oclusión, entre los que solo esa red acepta. (b) El genuino con menor coseno y el impostor con mayor coseno entre los errores de la red entrenada con oclusión.}
 \label{fig:errores}
 \end{figure*}
-\pend{lectura de la Fig.~\ref{fig:errores}}
+Con el umbral de validación y el 30~\% tapado, la red entrenada sin oclusión rechaza \num{err}{rechazos_sin} de los \num{err}{genuinos} pares genuinos: el umbral se fijó con caras libres y el parche baja todos los cosenos. La red entrenada con oclusión rechaza \num{err}{rechazos_con} y acepta \num{err}{aceptados_con} impostores, contra \num{err}{aceptados_sin} de la otra. En los errores que persisten (Fig.~\ref{fig:errores}b), el parche se suma a otra dificultad: en el genuino cambian además la iluminación y los anteojos; en el impostor queda tapada la zona de los ojos y sobreviven rasgos compartidos, como la edad y el peinado.
 
 \section{Discusión}
 \subsection{Interpretación}
 Las pérdidas con margen forman un grupo que mejora a Softmax y a Triplet, y dentro del grupo la elección no cambia el resultado en LFW. Una explicación posible es que LFW esté cerca de su techo: 0,1~pp de EER son unos tres pares de cada clase. Que las redes grandes tampoco se distingan con la cara libre, pero sí con la cara tapada, apunta en la misma dirección.
 
-La inversión con la cara tapada sugiere que el margen compacta la geometría de las caras completas y deja peor ubicadas a las que nunca vio. \pend{qué dice m(o)}.
+La inversión con la cara tapada sugiere que el margen compacta la geometría de las caras completas y deja peor ubicadas a las que nunca vio. El resultado de $m(o)$ es coherente con eso. Las fotos más tapadas reciben un margen cercano a cero, y entre las redes entrenadas con oclusión $m=0$ fue la peor opción, en LFW y en validación. Una vez que la red ve caras tapadas en el entrenamiento, esas fotos parecen necesitar la misma exigencia que las demás, no menos. Es una explicación posterior a los datos y queda por probar, por ejemplo con un margen mínimo distinto de cero.
 
 \subsection{Decisiones revisadas}
 El proceso no fue lineal, y varias correcciones cambiaron las conclusiones. La comparación inicial de detectores favorecía a SCRFD por un error de configuración: YuNet recibía la imagen a 159~px, y a 320~px su giro residual pasó de 13,04$^\circ$ a 3,65$^\circ$ en los pares comunes. Se mantuvo SCRFD, con una ventaja más modesta.
 
 El \emph{checkpoint} se eligió por EER aunque el diseño pedía TAR con FAR bajo. Revisarlo mostró que casi no altera qué época se elige, pero que la métrica importa al comparar pérdidas: en validación, Triplet tiene el mejor EER (8,81~\% contra 10,23~\% de ArcFace) y el peor TAR (62,5~\% contra 76,7~\%). Elegir la pérdida por el EER de validación habría llevado a la peor opción en LFW.
 
-El umbral de los primeros análisis se había fijado sobre LFW; se recalculó con CASIA, usando 100.000 pares impostores. \pend{FAR y TAR en LFW con ese umbral}. Por último, la hipótesis de que el margen supera a Softmax y Triplet se redactó con las primeras corridas ya hechas, y la inversión con oclusión se descubrió en LFW. Por eso la segunda se contrastó también en validación.
+El umbral de los primeros análisis se había fijado sobre LFW; se recalculó con CASIA, usando 100.000 pares impostores. Con ese umbral, el FAR en LFW limpio queda entre \num{far}{min} y \num{far}{max}~\% según el modelo, y no en el 0,1~\% buscado; la TAR de ArcFace es \num{tarv}{m050}~\%. Un umbral fijado en un conjunto se traslada a otro con error, algo a tener en cuenta en cualquier despliegue. El \emph{checkpoint} tampoco cambia las conclusiones: con el último en vez del mejor, el EER de ArcFace, Softmax y Triplet pasa de \eer{m050}{0}, \eer{softmax}{0} y \eer{triplet}{0}~\% a \num{last}{m050}, \num{last}{softmax} y \num{last}{triplet}~\%. Por último, la hipótesis de que el margen supera a Softmax y Triplet se redactó con las primeras corridas ya hechas, y la inversión con oclusión se descubrió en LFW. Por eso la segunda se contrastó también en validación.
 
 \subsection{Limitaciones}
 La oclusión es un rectángulo gris, más simple que un barbijo o una mano. Tres semillas dan una idea limitada de la variación entre entrenamientos. La tasa de aprendizaje no se ajustó para cada pérdida, lo que puede perjudicar a Triplet. Cada versión de ConvNeXt se entrenó una sola vez. LFW contiene fotos de prensa, en su mayoría frontales, y no mide el rendimiento en cámaras reales ni las diferencias entre grupos demográficos.
 
 \subsection{Conclusiones}
-\pend{conclusión final según m(o)}. Para caras tapadas, lo que más ayudó fue mostrarlas durante el entrenamiento, por encima de cambiar el margen o la arquitectura. Como trabajo futuro quedan las oclusiones reales, conjuntos más difíciles que LFW y estimar $o$ cuando no se conoce.
+El margen es lo que vuelve útil a la normalización: sin él, normalizar empeora, y con él ArcFace, CosFace, AdaFace y MagFace quedan al mismo nivel. Ese margen tiene un costo cuando aparecen caras tapadas que la red no vio en el entrenamiento. La modificación propuesta, reducir el margen según la fracción tapada, no mejoró a un margen fijo de igual promedio, y en validación quedó peor. Para caras tapadas, lo que más ayudó fue mostrarlas durante el entrenamiento, por encima de cambiar el margen o la arquitectura. Como trabajo futuro quedan las oclusiones reales, conjuntos más difíciles que LFW y estimar $o$ cuando no se conoce.
 
 El código, las configuraciones y las corridas están versionados. Las redes base provienen de InsightFace; las cabezas de pérdida, la alineación y las métricas parten de una implementación previa que se adaptó y se verificó con pruebas.
 

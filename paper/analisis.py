@@ -50,11 +50,40 @@ CONTRASTES = [  # (nombre, A, B, nivel): EER(B) - EER(A), en puntos porcentuales
     ("B-A", "occ_m050", "occ_b", 30), ("C-A", "occ_m050", "occ_c", 30), ("D-A", "occ_m050", "occ_d", 30),
     ("r50-mbf", "m050", "r50", 0), ("r50-mbf con oclusion", "occ_m050", "occ_r50", 30),
 ]
+CONTRASTES_VAL = [  # los mismos, en las 211 personas de validación de CASIA
+    ("val sin oclusion m050-m020", "m020", "m050", 30), ("val H2 m050-m020", "occ_m020", "occ_m050", 30),
+    ("val H3 mo-m035", "occ_m035", "occ_mo", 30), ("val H3b mo-m050", "occ_m050", "occ_mo", 30),
+    ("val H3c mo-m050", "occ_m050", "occ_mo", 0),
+    ("val H1a softmax-m000", "m000", "softmax", 0), ("val H1b m000-m050", "m050", "m000", 0),
+]
 
 
-def rutas(clave, nivel):
+def rutas(clave, nivel, carpeta="eval"):
     patron, n = MODELOS[clave]
-    return [EVAL / patron.format(s=s) / f"eval/scores_{nivel}.npz" for s in range(n)]
+    return [EVAL / patron.format(s=s) / carpeta / f"scores_{nivel}.npz" for s in range(n)]
+
+
+def media(clave, nivel, carpeta):
+    """EER y TAR@FAR=1e-3 (%), media y desvío entre semillas."""
+    reps = []
+    for r in rutas(clave, nivel, carpeta):
+        with np.load(r) as z:
+            rep = ver.verification_report(z["scores"], z["labels"])
+        reps.append([rep["eer"], rep["tar@far=0.001"]])
+    m = 100 * np.array(reps)
+    return dict(zip(("eer", "tar3", "eer_sd", "tar3_sd"), [*m.mean(0), *m.std(0, ddof=1)]))
+
+
+def con_tau_de_validacion(clave):
+    """FAR y TAR (%) en LFW limpio con el umbral que da FAR=1e-3 en CASIA validación, sin mirar LFW."""
+    v = []
+    for rv, rl in zip(rutas(clave, 0, "eval_val"), rutas(clave, 0)):
+        with np.load(rv) as z:
+            tau = ver.threshold_at_far(z["scores"], z["labels"])
+        with np.load(rl) as z:
+            far, frr = ver.far_frr_at(z["scores"], z["labels"], tau)
+        v.append([tau, 100 * far, 100 * (1 - frr)])
+    return dict(zip(("tau", "far", "tar", "tau_sd", "far_sd", "tar_sd"), [*np.mean(v, 0), *np.std(v, 0, ddof=1)]))
 
 
 def main():
@@ -93,13 +122,24 @@ def main():
             print(f"{f['modelo']:12s} {f['oclusion']:2d}% n={f['n']} EER {f['eer']:6.2f}±{f['eer_sd']:.2f} "
                   f"TAR3 {f['tar3']:.2f}±{f['tar3_sd']:.2f} ACC {f['acc']:.2f} [{f['eer_semillas']}]")
     res = {}
-    for nombre, ca, cb, nivel in CONTRASTES:
+    for nombre, ca, cb, nivel, carpeta in [(*c, "eval") for c in CONTRASTES] + [(*c, "eval_val") for c in CONTRASTES_VAL]:
         if ca in falta or cb in falta:
             continue
-        res[nombre] = {"A": ca, "B": cb, "oclusion": nivel, **paired_deltas(rutas(ca, nivel), rutas(cb, nivel), a.n_boot)}
+        res[nombre] = {"A": ca, "B": cb, "oclusion": nivel,
+                       **paired_deltas(rutas(ca, nivel, carpeta), rutas(cb, nivel, carpeta), a.n_boot)}
         d = res[nombre]
         print(f"{nombre:26s} {nivel:2d}% {d['delta_pp']:+.2f} [{d['lo95_pp']:+.2f}; {d['hi95_pp']:+.2f}]", flush=True)
     (AQUI / "datos/contrastes.json").write_text(json.dumps(res, indent=1))
+    en_val = [k for k in MODELOS if all(r.exists() for r in rutas(k, 30, "eval_val"))]
+    extra = {"val": {k: {n: media(k, n, "eval_val") for n in (0, 30)} for k in en_val},
+             "tau": {k: con_tau_de_validacion(k) for k in en_val},
+             "last": {k: media(k, 0, "eval_last") for k in ("m050", "softmax", "triplet")}}
+    (AQUI / "datos/extra.json").write_text(json.dumps(extra, indent=1))
+    for k in en_val:
+        v, t = extra["val"][k], extra["tau"][k]
+        print(f"{k:9s} val EER {v[0]['eer']:5.2f} / 30% {v[30]['eer']:5.2f} TAR3 {v[0]['tar3']:.1f} / {v[30]['tar3']:.1f} | "
+              f"LFW con tau val: tau {t['tau']:.3f} FAR {t['far']:.3f}±{t['far_sd']:.3f} TAR {t['tar']:.2f}±{t['tar_sd']:.2f}")
+    print("last.pt:", extra["last"])
     print("faltan:", sorted(set(falta)) or "ninguna")
 
 

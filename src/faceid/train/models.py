@@ -5,8 +5,8 @@
 - `mbf`, `r18`, `r50`: implementaciones canónicas de InsightFace (`recognition/arcface_torch/backbones`),
   vía `get_model(name, num_features=d)` [C]. No se reescriben: se importan de un clon de InsightFace
   apuntado por FR_ARCFACE_TORCH (p. ej. /scratch/hsalomon/fr/insightface/recognition/arcface_torch).
-  TODO(P1, AGENTS.md): decidir si se vendorean esos archivos en `src/faceid/train/backbones/` (licencia del código de
-  InsightFace [C, verificar]) para no depender de una variable de entorno.
+  No se copian al repo: el código de InsightFace es MIT y se usa el clon fijado en `c6c3af7`, el de todas las
+  corridas. El costo es depender de FR_ARCFACE_TORCH.
 - `convnext_t`: ConvNeXt-Tiny de torchvision con stem de stride 2 (ver `convnext_tiny_112`).
 - `mbf_attention`, `mbf_aux`, `mbf_gated`: MobileFaceNet con autoatención, decoder de máscara auxiliar o máscara
   activa (variantes B, C y D del estudio de oclusión, `occlusion_models.py`).
@@ -67,7 +67,7 @@ def _import_arcface_torch():
     if not d or not Path(d, "backbones").is_dir():
         raise RuntimeError(
             "Para mbf/r18 definí FR_ARCFACE_TORCH con la carpeta recognition/arcface_torch de un clon de "
-            "https://github.com/deepinsight/insightface (ver docs/corridas.md). Para probar el pipeline usá backbone=tiny."
+            "https://github.com/deepinsight/insightface (ver «Entrenamiento en el lab» en el README). Para probar el pipeline usá backbone=tiny."
         )
     if d not in sys.path:
         sys.path.insert(0, d)

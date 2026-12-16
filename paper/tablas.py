@@ -48,7 +48,7 @@ def numeros():
     for m, f in X["last"].items():
         out.append(rf"\@namedef{{last@{m}}}{{{num(f['eer'])}}}")
     for k, v in E.items():
-        out.append(rf"\@namedef{{err@{k}}}{{{v}}}")
+        out.append(rf"\@namedef{{err@{k}}}{{{v:,}}}".replace(",", "."))
     (AQUI / "numeros.tex").write_text("\n".join(out + [r"\makeatother", ""]))
 
 

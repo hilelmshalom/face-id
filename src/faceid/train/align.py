@@ -153,7 +153,7 @@ def _synthetic_case(rng: np.random.Generator, H: int = 400, W: int = 360):
             break
     img = np.zeros((H, W, 3), np.uint8)
     for k, (x, y) in enumerate(kps):
-        cv2.circle(img, (int(round(x)), int(round(y))), 3, (255, 255 - 40 * k, 40 * k), -1)
+        cv2.circle(img, (round(x), round(y)), 3, (255, 255 - 40 * k, 40 * k), -1)
     return img, kps.astype(np.float32)
 
 

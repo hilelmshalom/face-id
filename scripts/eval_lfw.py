@@ -27,9 +27,9 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from faceid.train import data as fdata  # noqa: E402
-from faceid.train import engine, results, tracking  # noqa: E402
-from faceid.train import verification as ver  # noqa: E402
+from faceid.train import data as fdata
+from faceid.train import engine, results, tracking
+from faceid.train import verification as ver
 
 
 def rows_for_pairs(store: fdata.CropStore, pairs) -> tuple[np.ndarray, np.ndarray]:
@@ -60,7 +60,7 @@ def main() -> None:
         p.error("la calibración limpia usa dos imágenes limpias y estima su propio umbral")
 
     device = engine.pick_device(a.device)
-    model, cfg_train, meta = results.load_model(a.model, device=str(device))
+    model, cfg_train, _ = results.load_model(a.model, device=str(device))
     pairs = ver.parse_lfw_pairs(a.pairs)
     clean = fdata.CropStore.open(a.lfw_store)
     probe = fdata.CropStore.open(a.probe_store) if a.probe_store else clean

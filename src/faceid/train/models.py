@@ -18,10 +18,11 @@ from __future__ import annotations
 
 import os
 import sys
+from itertools import pairwise
 from pathlib import Path
 
 import torch
-import torch.nn as nn
+from torch import nn
 
 ARCFACE_TORCH_NAMES = ("mbf", "r18", "r34", "r50", "r100")
 OCCLUSION_MBF_NAMES = ("mbf_attention", "mbf_aux", "mbf_gated")
@@ -34,7 +35,7 @@ class TinyNet(nn.Module):
         super().__init__()
         chans = [3, width, 2 * width, 4 * width, 8 * width]
         layers = []
-        for cin, cout in zip(chans[:-1], chans[1:]):
+        for cin, cout in pairwise(chans):
             layers += [nn.Conv2d(cin, cout, 3, stride=2, padding=1, bias=False), nn.BatchNorm2d(cout), nn.PReLU(cout)]
         self.body = nn.Sequential(*layers)
         self.pool = nn.AdaptiveAvgPool2d(1)

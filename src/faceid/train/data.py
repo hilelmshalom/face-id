@@ -17,9 +17,10 @@ El checkpoint y los hiperparámetros se eligen con `val/eer` sobre identidades q
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 import numpy as np
 import torch
@@ -54,13 +55,13 @@ class CropStore:
         return int(self.labels.max()) + 1 if len(self.labels) else 0
 
     @classmethod
-    def open(cls, root: str | Path) -> "CropStore":
+    def open(cls, root: str | Path) -> CropStore:
         root = Path(root)
         meta = json.loads((root / "meta.json").read_text())
         s = int(meta["image_size"])
         images = np.memmap(root / "images.u8", dtype=np.uint8, mode="r", shape=(int(meta["n"]), s, s, 3))
         labels = np.load(root / "labels.npy")
-        rd = lambda f: (root / f).read_text().splitlines() if (root / f).exists() else None  # noqa: E731
+        rd = lambda f: (root / f).read_text().splitlines() if (root / f).exists() else None
         return cls(images, labels, meta, rd("names.txt"), rd("paths.txt"))
 
 
@@ -74,7 +75,7 @@ def create_store(root: str | Path, n: int, image_size: int = 112) -> np.memmap:
 def finalize_store(root: str | Path, labels: np.ndarray, meta: Mapping[str, Any], names=None, paths=None) -> None:
     root = Path(root)
     np.save(root / "labels.npy", np.asarray(labels, np.int64))
-    meta = {**meta, "n": int(len(labels)), "n_identities": int(np.max(labels)) + 1 if len(labels) else 0}
+    meta = {**meta, "n": len(labels), "n_identities": int(np.max(labels)) + 1 if len(labels) else 0}
     (root / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False))
     if names is not None:
         (root / "names.txt").write_text("\n".join(map(str, names)) + "\n")
@@ -93,7 +94,7 @@ def split_by_identity(labels: np.ndarray, val_frac: float = 0.02, seed: int = 0,
     labels = np.asarray(labels)
     ids = np.unique(labels)
     rng = np.random.default_rng(seed)
-    n_val = max(min_val_ids, int(round(val_frac * len(ids))))
+    n_val = max(min_val_ids, round(val_frac * len(ids)))
     if n_val >= len(ids):
         raise ValueError(f"val necesita {n_val} identidades y hay {len(ids)}")
     val_ids = set(rng.choice(ids, size=n_val, replace=False).tolist())

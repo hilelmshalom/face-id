@@ -15,8 +15,9 @@ import numpy as np
 
 AQUI = Path(__file__).resolve().parent
 sys.path[:0] = [str(AQUI.parent / "src"), str(AQUI.parent / "scripts")]
-from faceid.train import verification as ver
 from report_occlusion import paired_deltas
+
+from faceid.train import verification as ver
 
 EVAL = AQUI / "datos/eval"
 NIVELES = (0, 15, 30, 45)

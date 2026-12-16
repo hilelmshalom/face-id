@@ -18,8 +18,9 @@ import math
 import random
 import time
 import warnings
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 import numpy as np
 import torch
@@ -85,8 +86,8 @@ def lr_lambda(total_steps: int, warmup_steps: int):
 
 def _loader(ds: fdata.CropDataset, cfg: Mapping[str, Any], device: torch.device, seed: int):
     t, d, lc = cfg["train"], cfg["data"], cfg["loss"]
-    common = dict(num_workers=d.get("num_workers", 0), pin_memory=device.type == "cuda",
-                  persistent_workers=d.get("num_workers", 0) > 0 and not ds.occlusion)
+    common = {"num_workers": d.get("num_workers", 0), "pin_memory": device.type == "cuda",
+              "persistent_workers": d.get("num_workers", 0) > 0 and not ds.occlusion}
     if lc["kind"] == "triplet":
         sampler = PKSampler(ds.targets, P=lc.get("P", 64), K=lc.get("K", 4), seed=seed)
         return DataLoader(ds, batch_sampler=sampler, **common), sampler
@@ -239,14 +240,14 @@ def fit(cfg: dict[str, Any], run, out_dir: str | Path, resume: bool = True) -> d
         finally:
             if restore_fp16:
                 base.fp16 = True
-        s, yv, fv = pair_scores(feats, D["val_pairs"])
+        s, yv, _ = pair_scores(feats, D["val_pairs"])
         rep = ver.verification_report(s, yv, fars=tuple(cfg.get("eval", {}).get("fars", (1e-3, 1e-2))))
         tracking.log_report(run, "val", rep, epoch=ep)
         print(f"[fit] ep {ep} loss {loss.item():.3f} val/eer {rep['eer']:.4f} auc {rep['auc']:.4f} "
               f"{n_img / max(dt, 1e-9):.0f} img/s", flush=True)
 
-        state = dict(backbone=model.state_dict(), config=cfg, epoch=ep, step=step,
-                     metrics={f"val/{k}": v for k, v in rep.items() if isinstance(v, (int, float))})
+        state = {"backbone": model.state_dict(), "config": cfg, "epoch": ep, "step": step,
+                 "metrics": {f"val/{k}": v for k, v in rep.items() if isinstance(v, (int, float))}}
         if rep["eer"] < best["val/eer"]:
             best = {"val/eer": float(rep["eer"]), "val/auc": float(rep["auc"]), "epoch": ep}
             save_checkpoint(out_dir / "ckpt" / "best.pt", **state)

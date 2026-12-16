@@ -87,6 +87,7 @@ def main():
     (args.root / "delta_eer_30.json").write_text(json.dumps(contrasts, indent=2))
     if args.wandb:
         import wandb
+
         from faceid.train import tracking
         with tracking.init_run({"lfw_sha256": source, "n_boot": args.n_boot, "primary_percent": 30},
                                name="occlusion-architecture-report", job_type="report", tags=["occlusion"]) as run:

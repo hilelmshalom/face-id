@@ -1,0 +1,4 @@
+# MxO · margen × oclusión en train; control de occ_mo: casi el mismo margen medio (0,34)
+base: occ_a.yaml
+run: {plan_id: MxO, variant: occ-m035, tags: [occlusion, margen, casia]}
+loss: {m: 0.35}

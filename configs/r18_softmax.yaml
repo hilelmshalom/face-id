@@ -1,0 +1,4 @@
+# LxC-S · Softmax con IResNet-18: ¿el orden de las pérdidas se mantiene con más capacidad?
+base: mbf_softmax.yaml
+run: {plan_id: LxC-S, tags: [loss, capacity, casia]}
+model: {backbone: r18}

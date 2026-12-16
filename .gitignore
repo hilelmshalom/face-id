@@ -19,3 +19,15 @@ service-account*.json
 logs/
 runs/
 outputs/
+
+# Figuras exportadas del notebook 06 (se regeneran)
+notebooks/figs/
+notebooks/figs_claro/
+notebooks/figs_poster/
+
+# Paper: las figuras muestran caras de LFW y los scores traen nombres; se regeneran con paper/*.py
+paper/figs/
+paper/datos/eval/
+paper/main.*
+!paper/main.tex
+paper/compilar.log

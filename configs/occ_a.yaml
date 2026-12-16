@@ -1,0 +1,3 @@
+base: mbf_arcface.yaml
+run: {plan_id: OCC-A, variant: occ-a, tags: [occlusion, casia]}
+data: {occlusion: true}

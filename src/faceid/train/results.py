@@ -73,7 +73,7 @@ def history(run_path: str, keys: Iterable[str] = ("val/eer",), x: str = "epoch")
     """Historia completa (sin muestreo) de unas métricas contra `x` (epoch o step)."""
     keys = list(keys)
     run = _api().run(run_path)
-    try:  # historia completa: W&B la sirve desde su bucket (en el sandbox de Claude está bloqueado)
+    try:  # historia completa: W&B la sirve desde su bucket (puede estar bloqueado en redes restringidas)
         rows = [r for r in run.scan_history(keys=[x, *keys])]
         df = pd.DataFrame(rows)
     except Exception:  # fallback por la API (GraphQL), muestreado a <= 10k puntos: alcanza para curvas por época

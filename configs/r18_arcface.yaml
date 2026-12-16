@@ -1,0 +1,3 @@
+base: mbf_arcface.yaml
+run: {plan_id: R18, tags: [capacity, casia]}
+model: {backbone: r18}

@@ -6,8 +6,10 @@ scripts/launch_lab.sh + scripts/cola_lab.sh (lab), scripts/prep_train_data.py (c
     config        YAML con herencia (`base:`) y overrides `clave.sub=valor`
     data          crops alineados en memmap uint8, split por identidad, pares de validación, sintético (smoke)
     align         norm_crop a la plantilla ArcFace 112x112
-    models        backbones (tiny para smoke; mbf/r18/r50 vía arcface_torch de InsightFace)
-    losses        cabezas Softmax / CosFace / ArcFace / AdaFace / Triplet + PKSampler
+    models        backbones (tiny para smoke; mbf/r18/r34/r50 vía arcface_torch de InsightFace; convnext_t)
+    occlusion     oclusión sintética determinista para entrenar (crop + máscara) y evaluar (LFW tapado)
+    occlusion_models  variantes de mbf del estudio de oclusión: atención (B), decoder de máscara (C), máscara que atenúa (D)
+    losses        cabezas Softmax / CosFace / ArcFace / AdaFace / MagFace / Triplet + PKSampler
     verification  ROC, AUC, EER, TAR@FAR, LFW 10-fold, bootstrap por identidad
     engine        loop de entrenamiento (AMP, checkpoint por época, resume, validación por identidad)
     tracking      todo lo que toca W&B (init_run, log_*, guardas de privacidad)

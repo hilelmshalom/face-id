@@ -1,0 +1,5 @@
+# Mg · MagFace (Meng et al., CVPR 2021): margen angular que crece con ‖f‖ + regularizador g(a). Defaults del código
+# oficial (s=64, l_a=10, u_a=110, l_m=0,45, u_m=0,8, λ_g=35). Lo demás igual que A (mbf_arcface.yaml). Semillas 0,1,2.
+base: base.yaml
+run: {plan_id: Mg, tags: [Mg, loss, casia]}
+loss: {kind: magface, s: 64.0, m: null, l_a: 10.0, u_a: 110.0, l_m: 0.45, u_m: 0.8, lambda_g: 35.0}

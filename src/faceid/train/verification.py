@@ -1,18 +1,17 @@
-"""[faceid.train.verification] Copia versionada de `eval_verification.py` (skill face-recognition-training, probada con --selftest).
-Se edita acá, no en la skill. Selftest: `python -m faceid.train.verification --selftest`.
+"""Autoprueba: `python -m faceid.train.verification --selftest`.
 
 Métricas de verificación facial: ROC, AUC, EER, FAR/FRR(τ), TAR@FAR, LFW 10-fold,
 agregación de templates (promedio / Norm Pooling / max) y bootstrap por identidad.
 
 Solo depende de numpy. Convención: score alto = "misma persona" (coseno).
 
-    from eval_verification import verification_report, bootstrap_by_identity
+    from faceid.train.verification import verification_report, bootstrap_by_identity
     rep = verification_report(scores, labels)             # dict con auc, eer, ...
     ci  = bootstrap_by_identity(scores, labels, id_a, id_b, metric="eer")
 
 Selftest con datos sintéticos:   python -m faceid.train.verification --selftest
 Sobre un .npz (scores, labels[, id_a, id_b]):
-    python eval_verification.py --npz scores.npz [--tau 0.31] [--boot 1000]
+    python -m faceid.train.verification --npz scores.npz [--tau 0.31] [--boot 1000]
 """
 from __future__ import annotations
 
@@ -333,7 +332,7 @@ def selftest():
     ci2 = bootstrap_by_identity(P["scores"], P["labels"], P["id_probe"], P["id_template"], "frr@tau",
                                 n_boot=200, tau=tau)
     assert 0 <= ci2["lo"] <= ci2["hi"] <= 1
-    print("eval_verification selftest OK")
+    print("verification selftest OK")
     print(json.dumps({"gauss_eer": rep["eer"], "teorico": _phi(-d / 2),
                       "webcam_eer_N": {f"{k[0]}-{k[1]}": round(v, 4) for k, v in res.items()},
                       "ci_eer": ci}, indent=1))

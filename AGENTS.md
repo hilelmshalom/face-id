@@ -31,7 +31,8 @@ La velocidad no es el objetivo: un paso que el autor no entiende es deuda, no av
   el entrenamiento largo es `uv run python -m ...` lanzado con `nohup setsid`.
 - **Un único preprocesado** (detector → alineación → normalización) para train, test y demo.
 - **LFW es test.** Nunca se usa para elegir checkpoint, umbral ni hiperparámetros: eso se hace en validación.
-- Toda corrida reportable se loguea en wandb `watch-wizards/face-id`.
+- Toda corrida reportable se loguea en wandb `watch-wizards`: entrenamientos y sus evaluaciones en `face-recognition`
+  (lo fijan `scripts/launch_lab.sh` y las colas), análisis de notebooks en `face-id`.
 
 ## 4. Privacidad y secretos (repo público)
 

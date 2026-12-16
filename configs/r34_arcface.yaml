@@ -1,0 +1,4 @@
+# CAP-R34 · ArcFace con IResNet-34, CASIA limpio
+base: mbf_arcface.yaml
+run: {plan_id: CAP-R34, tags: [capacity, casia]}
+model: {backbone: r34}

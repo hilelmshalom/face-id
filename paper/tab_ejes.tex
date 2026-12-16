@@ -1,0 +1,23 @@
+% generado por tablas.py: no editar
+\begin{tabular}{@{}lrcc@{}}
+\toprule
+Red (ArcFace, $m=0{,}5$) & Par. (M) & Libre & 30 \% tapado \\
+\midrule
+CNN de 4 capas & 0,5 & 5,81$\pm$0,33 & 20,74$\pm$0,67 \\
+MobileFaceNet & 2,1 & 0,91$\pm$0,10 & 15,24$\pm$1,12 \\
+IResNet-18 & 24,0 & 1,00$\pm$0,03 & 8,31$\pm$0,50 \\
+IResNet-34 & 34,1 & 0,93$\pm$0,09 & 9,47$\pm$0,81 \\
+IResNet-50 & 43,6 & 0,89$\pm$0,10 & 8,87$\pm$0,19 \\
+ConvNeXt-T, $7\times7$ $^{*}$ & 28,2 & 2,30 & 25,37 \\
+ConvNeXt-T modif., $3\times3$ $^{*}$ & 46,9 & 0,73 & 8,00 \\
+ConvNeXt-T modif., $5\times5$ $^{*}$ & 47,0 & 0,97 & 10,23 \\
+\midrule
+\multicolumn{4}{@{}l}{\emph{Entrenadas con oclusión}} \\
+MobileFaceNet (A) & 2,1 & 1,14$\pm$0,10 & 2,83$\pm$0,21 \\
+B: autoatención & 2,6 & 1,00$\pm$0,00 & 2,57$\pm$0,12 \\
+C: máscara auxiliar & 2,1 & 1,02$\pm$0,15 & 2,68$\pm$0,02 \\
+D: máscara activa & 2,1 & 1,08$\pm$0,02 & 2,77$\pm$0,15 \\
+IResNet-18 & 24,0 & 1,06$\pm$0,05 & 2,49$\pm$0,18 \\
+IResNet-50 & 43,6 & 0,69$\pm$0,05 & 1,70$\pm$0,21 \\
+\bottomrule
+\end{tabular}

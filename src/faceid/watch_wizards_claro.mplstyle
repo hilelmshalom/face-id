@@ -1,0 +1,67 @@
+# Watch Wizards: estilo de Matplotlib para el póster A0 (design system "Watch Wizards", tema Claro, fondo blanco).
+# Los hex van sin "#" porque "#" abre un comentario en .mplstyle.
+# Tamaños en pt a escala real: dibujar con figsize en pulgadas físicas (columna del A0 ≈ 10-14 in).
+# Seaborn toma los colores de axes.prop_cycle si no se llama a sns.set_theme / set_palette.
+
+# --- Lienzo y fondos ---
+figure.facecolor: FFFFFF
+figure.edgecolor: FFFFFF
+axes.facecolor: FFFFFF
+axes.edgecolor: 7C73A0
+savefig.facecolor: FFFFFF
+savefig.edgecolor: FFFFFF
+savefig.dpi: 300
+savefig.bbox: tight
+savefig.pad_inches: 0.2
+
+# --- Ciclo de colores: genuino, impostor, ArcFace, base 1, base 2 ---
+axes.prop_cycle: cycler('color', ['0369A1', 'EA580C', '5B21B6', '7C73A0', 'A39DC0'])
+
+# --- Tipografía (Space Grotesk / Inter si están instaladas; si no, DejaVu Sans) ---
+font.family: sans-serif
+font.sans-serif: Space Grotesk, Inter, DejaVu Sans, Arial
+text.color: 1E1340
+axes.labelcolor: 1E1340
+xtick.color: 3B2F63
+ytick.color: 3B2F63
+axes.titlesize: 24
+axes.titleweight: bold
+axes.titlepad: 16
+axes.labelsize: 20
+axes.labelweight: medium
+axes.labelpad: 10
+xtick.labelsize: 18
+ytick.labelsize: 18
+legend.fontsize: 18
+legend.title_fontsize: 19
+
+# --- Ejes y grilla ---
+axes.spines.top: False
+axes.spines.right: False
+axes.linewidth: 1.5
+axes.grid: True
+axes.axisbelow: True
+grid.color: C9C5DB
+grid.linestyle: --
+grid.linewidth: 0.9
+grid.alpha: 0.8
+xtick.major.size: 6
+ytick.major.size: 6
+xtick.major.width: 1.2
+ytick.major.width: 1.2
+
+# --- Líneas y marcadores ---
+lines.linewidth: 2.8
+lines.markersize: 8
+patch.edgecolor: FFFFFF
+
+# --- Leyenda ---
+legend.frameon: True
+legend.facecolor: FFFFFF
+legend.edgecolor: E2E0EC
+legend.framealpha: 0.95
+legend.borderpad: 0.6
+
+# --- PDF/SVG: fuentes embebidas como texto, no como curvas ---
+pdf.fonttype: 42
+svg.fonttype: none

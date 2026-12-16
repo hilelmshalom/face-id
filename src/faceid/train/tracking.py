@@ -18,7 +18,7 @@ Privacidad: se suben imágenes solo de fuentes en IMAGE_SOURCES_ALLOWED (LFW, CA
 y a un proyecto privado. Las de la webcam/demo están bloqueadas en código: de los participantes solo
 van métricas e ids (apodos, nunca nombres reales ni rutas de archivo). Nunca se suben embeddings.
 
-Las métricas las calcula `faceid.train.verification` (copia de eval_verification.py de la skill); este módulo
+Las métricas las calcula `faceid.train.verification`; este módulo
 recibe sus resultados y no los recalcula.
 """
 from __future__ import annotations
@@ -250,7 +250,7 @@ def log_report(run, split: str, report: Mapping[str, Any], *, epoch: int | None 
 
 def log_curves(run, split: str, curves: tuple[np.ndarray, np.ndarray, np.ndarray], *,
                tau: float | None = None, epoch: int | None = None) -> None:
-    """ROC (FAR vs TAR) y FAR/FRR vs umbral. `curves` es lo que devuelve eval_verification.roc_points.
+    """ROC (FAR vs TAR) y FAR/FRR vs umbral. `curves` es lo que devuelve faceid.train.verification.roc_points.
 
     Es una figura de curvas: no contiene imágenes de caras.
     """
@@ -287,7 +287,7 @@ def log_face_samples(run, key: str, images: Sequence, *, source: str, labels: Se
                      bgr: bool = False, max_n: int = 64, cols: int = 8, epoch: int | None = None) -> int:
     """Muestras de un dataset de entrenamiento/evaluación: una grilla (`key/grid`) y una Table (`key/samples`).
 
-    Sirve para el chequeo de sanidad de la skill: un crop mal alineado (ojos fuera de la misma fila,
+    Sirve para el chequeo de sanidad previo al entrenamiento: un crop mal alineado (ojos fuera de la misma fila,
     cara espejada o rotada) se ve en la grilla antes de gastar horas de GPU.
     Solo para fuentes de IMAGE_SOURCES_ALLOWED (públicas o sintéticas); la webcam está bloqueada.
     `images`: HWC (uint8, o float en [0,1] o [-1,1]) o CHW; con cv2 pasar bgr=True.

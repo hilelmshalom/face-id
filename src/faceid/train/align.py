@@ -1,5 +1,4 @@
-"""[faceid.train.align] Copia versionada de `align.py` (skill face-recognition-training, probada con --selftest).
-Se edita acá, no en la skill. Selftest: `python -m faceid.train.align --selftest`.
+"""Autoprueba: `python -m faceid.train.align --selftest`.
 
 Alineación de caras a la plantilla canónica de ArcFace (5 puntos -> 112x112).
 

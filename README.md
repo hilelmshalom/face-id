@@ -126,6 +126,12 @@ Por eso el baseline del 03 y los modelos entrenados no comparten el preprocesado
 modelo, datos, receta **y** recorte. La decisión fue documentarlo y no unificarlo, porque unificar implica
 regenerar los crops y repetir las corridas.
 
+## Uso de IA
+
+El código se escribió con asistencia de Claude (Anthropic), bajo las reglas de [AGENTS.md](AGENTS.md):
+explicar cada paso antes de escribir código y verificar que se entendió antes de seguir.
+Los commits asistidos lo indican con `Co-Authored-By`.
+
 ## Tests
 
 ```bash

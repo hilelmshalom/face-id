@@ -1,7 +1,4 @@
-"""[faceid.train.losses] Copia versionada de `arcface_head.py` (skill face-recognition-training, probada con --selftest).
-Se edita acá, no en la skill. Selftest: `python -m faceid.train.losses --selftest`.
-
-Cabezas de pérdida para face recognition con UNA interfaz común.
+"""Cabezas de pérdida para face recognition con UNA interfaz común.
 
     head = build_head("arcface", emb_dim=512, n_classes=10572)   # o "cosface" | "softmax" | "triplet"
     loss = head.loss(emb, labels)          # emb: (B, d) salida del backbone (sin normalizar)
@@ -396,7 +393,7 @@ def selftest():
     s = PKSampler(Y, P=5, K=4, n_batches=3)
     for b in s:
         assert len(b) == 20 and all(v == 4 for v in torch.bincount(Y[b]).tolist() if v)
-    print("arcface_head selftest OK (softmax/cosface/arcface/adaface/magface/triplet, PKSampler, AMP bf16)")
+    print("losses selftest OK (softmax/cosface/arcface/adaface/magface/triplet, PKSampler, AMP bf16)")
     print(f"loss inicial ArcFace C=10572: medida {l0:.2f} vs derivada {approx:.2f}")
 
 

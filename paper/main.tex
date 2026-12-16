@@ -213,10 +213,10 @@ También se probaron tres modificaciones de MobileFaceNet para caras tapadas: au
 \subsection{Errores}
 \begin{figure*}[t]
 \centering\IfFileExists{figs/errores.pdf}{\includegraphics[width=\textwidth]{errores}}{\fbox{\parbox[c][3.2cm][c]{.9\textwidth}{\centering\pend{figura de errores}}}}
-\caption{Pares de LFW con el 30~\% de la segunda foto tapado (MobileFaceNet con ArcFace, semilla 0). Debajo, el coseno de la red entrenada sin oclusión y con oclusión; cada una usa su umbral de validación. (a) Los dos genuinos que más mejora el entrenamiento con oclusión, entre los que solo esa red acepta. (b) El genuino con menor coseno y el impostor con mayor coseno entre los errores de la red entrenada con oclusión.}
+\caption{Pares genuinos del protocolo de LFW con el 30~\% de la segunda foto tapado (MobileFaceNet con ArcFace, semilla 0), elegidos a mano: ilustran casos y no son representativos. Debajo, el coseno de la red entrenada sin oclusión y con oclusión; cada una usa su umbral de validación. (a) Pares que solo acepta la red entrenada con oclusión. (b) Pares que las dos redes aceptan con la cara libre y rechazan con el parche.}
 \label{fig:errores}
 \end{figure*}
-Con el umbral de validación y el 30~\% tapado, la red entrenada sin oclusión rechaza \num{err}{rechazos_sin} de los \num{err}{genuinos} pares genuinos: el umbral se fijó con caras libres y el parche baja todos los cosenos. La red entrenada con oclusión rechaza \num{err}{rechazos_con} y acepta \num{err}{aceptados_con} impostores, contra \num{err}{aceptados_sin} de la otra. En los errores que persisten (Fig.~\ref{fig:errores}b), el parche se suma a otra dificultad: en el genuino cambian además la iluminación y los anteojos; en el impostor queda tapada la zona de los ojos y sobreviven rasgos compartidos, como la edad y el peinado.
+Con el umbral de validación y el 30~\% tapado, la red entrenada sin oclusión rechaza \num{err}{rechazos_sin} de los \num{err}{genuinos} pares genuinos: el umbral se fijó con caras libres y el parche baja todos los cosenos. La red entrenada con oclusión rechaza \num{err}{rechazos_con} y acepta \num{err}{aceptados_con} impostores, contra \num{err}{aceptados_sin} de la otra. La Fig.~\ref{fig:errores} muestra ejemplos de los dos casos. En (b), el parche tapa los ojos en un par y la nariz y la boca en el otro, donde además cambia la expresión: con la cara libre ambas redes aciertan, así que el error lo causa la oclusión.
 
 \section{Discusión}
 \subsection{Interpretación}

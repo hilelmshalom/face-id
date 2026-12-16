@@ -133,25 +133,26 @@ def margen_oclusion():
 
 
 def errores():
-    """Pares de LFW con el 30 % tapado, semilla 0, umbral de cada modelo fijado en CASIA validación (FAR=1e-3).
+    """Pares del protocolo de LFW con el 30 % tapado, semilla 0, umbral de cada modelo fijado en CASIA validación.
 
-    Regla fija: (a) los dos genuinos que más mejora el entrenamiento con oclusión entre los que la red sin oclusión
-    rechaza y la otra acepta; (b) el genuino rechazado con menor coseno y el impostor aceptado con mayor coseno que
-    sigue cometiendo la red entrenada con oclusión."""
+    Pares elegidos a mano por el autor entre personas conocidas: (a) genuinos que solo acepta la red entrenada con
+    oclusión; (b) genuinos que las dos redes aceptan con la cara libre y rechazan con el parche."""
     store = AQUI.parent.parent / "data/derived/lfw_eval.npz"
     if not store.exists():
         return print("falta errores: no está", store)
     z = {k: np.load(analisis.rutas(k, 30)[0]) for k in ("m050", "occ_m050")}
+    libre = {k: np.load(analisis.rutas(k, 0)[0])["scores"] for k in z}
     tau = {k: json.loads((analisis.rutas(k, 0, "eval_val")[0].parent / "tau.json").read_text())["tau"] for k in z}
     s, y = {k: z[k]["scores"] for k in z}, z["m050"]["labels"].astype(bool)
     sin, con = s["m050"] >= tau["m050"], s["occ_m050"] >= tau["occ_m050"]
-    gan = np.flatnonzero(y & ~sin & con)
-    elegidos = list(gan[np.argsort(s["occ_m050"][gan] - s["m050"][gan])[::-1][:2]])
+    a, b = [197, 3710], [1340, 3624]  # Kirchner, Aniston; Reeves, Spears
+    assert all(y[i] and not sin[i] and con[i] for i in a), "un par de (a) no cumple su condición"
+    assert all(y[i] and not sin[i] and not con[i] and all(libre[k][i] >= tau[k] for k in z) for i in b), "un par de (b) no cumple"
+    elegidos = a + b
     fr, fa = np.flatnonzero(y & ~con), np.flatnonzero(~y & con)
     (AQUI / "datos/errores.json").write_text(json.dumps({  # conteos para el texto, semilla 0, 30 % tapado
-        "genuinos": int(y.sum()), "impostores": int((~y).sum()), "resueltos": len(gan),
+        "genuinos": int(y.sum()), "impostores": int((~y).sum()), "resueltos": int((y & ~sin & con).sum()),
         "rechazos_sin": int((y & ~sin).sum()), "rechazos_con": len(fr), "aceptados_sin": int((~y & sin).sum()), "aceptados_con": len(fa)}))
-    elegidos += [fr[np.argmin(s["occ_m050"][fr])], fa[np.argmax(s["occ_m050"][fa])]]
     with np.load(store) as st:
         assert np.array_equal(st["keys"], z["m050"]["keys"]), "otro store de LFW"
         imgs = st["images"][..., ::-1]  # el store está en BGR
@@ -166,11 +167,11 @@ def errores():
             ax.imshow(im); ax.set_xticks([]); ax.set_yticks([]); ax.grid(False)
             for sp in ax.spines.values():
                 sp.set_visible(False)
-        tipo = "genuino" if y[i] else "impostor"
+        tipo = z["m050"]["left"][i].split("/")[0].replace("_", " ").replace("Nestor", "Néstor")
         axs[2 * j].text(1.02, -.1, f"{tipo}\nsin oclusión: {coma(s['m050'][i], 2)}  con: {coma(s['occ_m050'][i], 2)}",
                         transform=axs[2 * j].transAxes, ha="center", va="top", fontsize=6.8)
     fig.canvas.draw()
-    for i, t in ((0, "(a) Resueltos al entrenar con oclusión"), (4, "(b) Errores que persisten")):
+    for i, t in ((0, "(a) Resueltos al entrenar con oclusión"), (4, "(b) Errores que causa el parche")):
         izq, der = axs[i].get_position(), axs[i + 3].get_position()
         fig.text((izq.x0 + der.x1) / 2, izq.y1 + .04, t, ha="center", va="bottom", fontsize=8)
     guardar(fig, "errores")

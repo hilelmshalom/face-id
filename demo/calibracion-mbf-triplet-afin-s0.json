@@ -1,0 +1,21 @@
+{
+  "fuente": "CASIA val",
+  "checkpoint_sha256": "20a896e32a885150bb82dd4c0e82265159ef5d806aae9671028a6d864f141dac",
+  "flexible": {
+    "umbral": 0.5211191013231907,
+    "galeria": 50,
+    "sondas_conocidas": 533,
+    "identificadas": 339,
+    "sondas_desconocidas": 1904,
+    "falsas_identificaciones": 95
+  },
+  "detector_sha256": "5838f7fe053675b1c7a08b633df49e7af5495cee0493c7dcf6697200b85b5b91",
+  "fotos_evaluadas": 2532,
+  "con_una_cara": 2487,
+  "umbral": 0.5679638661813265,
+  "galeria": 50,
+  "sondas_conocidas": 533,
+  "identificadas": 289,
+  "sondas_desconocidas": 1904,
+  "falsas_identificaciones": 19
+}

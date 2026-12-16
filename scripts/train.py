@@ -26,8 +26,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))  # funciona aunque no se haya hecho `pip install -e .`
 
-from faceid.train import config as fconfig  # noqa: E402
-from faceid.train import engine, tracking  # noqa: E402
+from faceid.train import config as fconfig
+from faceid.train import engine, tracking
 
 
 def resolve_names(cfg: dict) -> None:

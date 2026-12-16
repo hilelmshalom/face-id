@@ -29,8 +29,9 @@ import os
 import re
 import subprocess
 import warnings
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any
 
 import numpy as np
 
@@ -74,7 +75,7 @@ def git_info(repo_dir: Path = REPO_DIR) -> dict[str, Any]:
             out = subprocess.run(["git", "-C", str(repo_dir), *args], capture_output=True,
                                  text=True, timeout=10, check=True)
             return out.stdout.strip()
-        except Exception:
+        except Exception:  # noqa: BLE001 -- sin git o fuera de un repo: la corrida sigue sin ese dato
             return None
 
     status = _git("status", "--porcelain")
@@ -152,7 +153,7 @@ def montage(images: Sequence[np.ndarray], cols: int = 8, pad: int = 2) -> np.nda
 def _config_get(run, key: str, default=None):
     try:
         return run.config[key]
-    except Exception:
+    except Exception:  # noqa: BLE001 -- la config de W&B puede fallar de varias formas; se usa el default
         return default
 
 
@@ -349,8 +350,8 @@ def log_error_table(run, split: str, scores, labels, tau: float, ids_a: Sequence
                 row += [None, None]
         table.add_data(*row)
     run.log({name or f"{split}/errors": table})
-    run.summary[f"{split}/n_errors_at_tau"] = int(len(err))
-    return int(len(err))
+    run.summary[f"{split}/n_errors_at_tau"] = len(err)
+    return len(err)
 
 
 # ----------------------------------------------------------------------------- artifacts

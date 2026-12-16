@@ -4,15 +4,17 @@
 """
 import csv
 import json
+from itertools import pairwise
 from pathlib import Path
 
 import matplotlib
+
 matplotlib.use("Agg")
+import analisis  # deja src/ y scripts/ en el path
 import matplotlib.pyplot as plt
 import numpy as np
 from PIL import Image
 
-import analisis  # deja src/ y scripts/ en el path
 from faceid.train import verification as ver
 
 AQUI = Path(__file__).resolve().parent
@@ -54,7 +56,7 @@ def pipeline():
         for s in ax.spines.values():
             s.set_visible(i == 4); s.set_color("#999999")
     fig.canvas.draw()
-    for a, b in zip(axs[:-1], axs[1:]):
+    for a, b in pairwise(axs):
         x0, x1 = a.get_position().x1, b.get_position().x0
         y = (axs[0].get_position().y0 + axs[0].get_position().y1) / 2
         fig.add_artist(matplotlib.patches.FancyArrowPatch((x0 + .002, y), (x1 - .002, y), transform=fig.transFigure,
@@ -107,7 +109,8 @@ def roc():
 
 def margen_oclusion():
     """Figura central: EER contra margen, con y sin oclusión en train, con la cara libre y con 30 % tapado."""
-    R = {(f["modelo"], int(f["oclusion"])): f for f in csv.DictReader(open(AQUI / "datos/resultados.csv"))}
+    with open(AQUI / "datos/resultados.csv") as fh:
+        R = {(f["modelo"], int(f["oclusion"])): f for f in csv.DictReader(fh)}
     if not all((k, 30) in R for k in ("m000", "occ_m000", "occ_m020", "occ_m035", "occ_mo")):
         return print("falta margen_oclusion: corridas sin terminar")
     fig, axs = plt.subplots(1, 2, figsize=(COL, 2.1), gridspec_kw={"wspace": 0.38})

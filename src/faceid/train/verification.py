@@ -67,13 +67,13 @@ def eer(far, tar, thr):
 
 def threshold_at_far(scores, labels, target_far=1e-3, weights=None):
     """Umbral más bajo (más permisivo) con FAR <= target_far. Para fijar τ_LFW."""
-    far, tar, thr = roc_points(scores, labels, weights)
+    far, _, thr = roc_points(scores, labels, weights)
     ok = np.nonzero(far <= target_far + 1e-12)[0]
     return float(thr[ok[-1]])
 
 
 def tar_at_far(scores, labels, target_far=1e-3, weights=None):
-    far, tar, thr = roc_points(scores, labels, weights)
+    far, tar, _ = roc_points(scores, labels, weights)
     ok = np.nonzero(far <= target_far + 1e-12)[0]
     return float(tar[ok[-1]])
 
@@ -263,14 +263,14 @@ def bootstrap_by_identity(scores, labels, id_a, id_b, metric="eer", n_boot=1000,
         vals.append(m(w))
     vals = np.asarray(vals)
     lo, hi = np.quantile(vals, [alpha / 2, 1 - alpha / 2])
-    return {"point": float(point), "lo": float(lo), "hi": float(hi), "n_boot": int(len(vals)),
-            "n_ids": int(len(ids))}
+    return {"point": float(point), "lo": float(lo), "hi": float(hi), "n_boot": len(vals),
+            "n_ids": len(ids)}
 
 
 def seeds_summary(values):
     """Media ± desvío (ddof=1) entre semillas."""
     v = np.asarray(values, np.float64)
-    return {"mean": float(v.mean()), "std": float(v.std(ddof=1)) if len(v) > 1 else float("nan"), "n": int(len(v))}
+    return {"mean": float(v.mean()), "std": float(v.std(ddof=1)) if len(v) > 1 else float("nan"), "n": len(v)}
 
 
 # ----------------------------------------------------------------------------- selftest
@@ -310,7 +310,7 @@ def selftest():
     folds = np.repeat(np.arange(10), 600)
     yl = np.tile(np.r_[np.ones(300, bool), np.zeros(300, bool)], 10)
     sl = np.where(yl, rng.normal(3, 1, 6000), rng.normal(0, 1, 6000))
-    acc, sd, _ = lfw_10fold_accuracy(sl, yl, folds)
+    acc, _, _ = lfw_10fold_accuracy(sl, yl, folds)
     assert abs(acc - _phi(1.5)) < 0.02, acc
     # 5) protocolo webcam con embeddings sintéticos: N=3 no debe ser peor que N=1
     dim, n_id = 64, 15

@@ -16,8 +16,9 @@ Nota sandbox: los escalares vienen por la API; bajar Artifacts necesita acceso a
 from __future__ import annotations
 
 import os
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any
 
 import pandas as pd
 
@@ -76,7 +77,7 @@ def history(run_path: str, keys: Iterable[str] = ("val/eer",), x: str = "epoch")
     try:  # historia completa: W&B la sirve desde su bucket (puede estar bloqueado en redes restringidas)
         rows = [r for r in run.scan_history(keys=[x, *keys])]
         df = pd.DataFrame(rows)
-    except Exception:  # fallback por la API (GraphQL), muestreado a <= 10k puntos: alcanza para curvas por época
+    except Exception:  # noqa: BLE001 -- fallback por la API (GraphQL), muestreado a <= 10k puntos: alcanza para curvas por época
         df = run.history(keys=keys, x_axis=x, samples=10_000, pandas=True)
     if df is None or not len(df):
         return pd.DataFrame(columns=[x, *keys])

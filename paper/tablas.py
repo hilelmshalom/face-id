@@ -9,7 +9,8 @@ import json
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
-R = {(f["modelo"], int(f["oclusion"])): f for f in csv.DictReader(open(AQUI / "datos/resultados.csv"))}
+with open(AQUI / "datos/resultados.csv") as fh:
+    R = {(f["modelo"], int(f["oclusion"])): f for f in csv.DictReader(fh)}
 D = json.loads((AQUI / "datos/contrastes.json").read_text())
 X = json.loads((AQUI / "datos/extra.json").read_text())
 E = json.loads((AQUI / "datos/errores.json").read_text()) if (AQUI / "datos/errores.json").exists() else {}

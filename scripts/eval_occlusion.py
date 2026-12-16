@@ -15,7 +15,8 @@ import numpy as np
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from faceid.train import data, engine, models, results, tracking, verification as ver
+from faceid.train import data, engine, models, results, tracking
+from faceid.train import verification as ver
 from faceid.train.occlusion import apply_rectangle, rectangle
 
 

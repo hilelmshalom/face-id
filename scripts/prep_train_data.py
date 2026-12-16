@@ -39,7 +39,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
-from faceid.train.align import norm_crop  # noqa: E402  (solo numpy/skimage/cv2: no arrastra torch)
+from faceid.train.align import norm_crop
 
 CASIA_REPO = "SaffalPoosh/casia_web_face"
 CASIA_REV = "08863130fcd1bbdfcbd91442359b80b01d1db741"  # misma revisión que faceid.datasets y el bucket

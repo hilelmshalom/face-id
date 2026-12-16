@@ -105,6 +105,8 @@ Esta última apunta a `recognition/arcface_torch` de un clon de
    (ver [docs/occlusion.md](docs/occlusion.md)).
 3. **Evaluar en LFW:** `uv run python scripts/eval_lfw.py --model watch-wizards/face-recognition/<corrida>:best ...`.
    La oclusión se evalúa con `scripts/eval_occlusion.py` y se resume con `scripts/report_occlusion.py`.
+   `scripts/casia_val_store.py` arma la validación de CASIA con 100.000 impostores en el mismo formato,
+   para fijar el umbral con `eval_occlusion.py` sin usar LFW.
 4. **Analizar:** el notebook 04 lee las corridas desde W&B. Resultados de pérdidas en
    [docs/resultados_perdidas.md](docs/resultados_perdidas.md).
 
